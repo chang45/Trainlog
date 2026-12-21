@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.AssistantMessageMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_assistant_message (user_id, role, content, status, created_at)
+        VALUES (#{userId}, #{role}, #{content}, #{status}, NOW())
+    </insert>
+
+    <update id="updateContent">
+        UPDATE sys_assistant_message
+        SET content = #{content},
+            status  = #{status}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <select id="findById" resultType="org.examplexxx.trainlog.entity.AssistantMessage">
+        SELECT id, user_id, role, content, status, created_at
+        FROM sys_assistant_message
+        WHERE id = #{id}
+    </select>
+
+    <select id="findRecent" resultType="org.examplexxx.trainlog.entity.AssistantMessage">
+        SELECT id, user_id, role, content, status, created_at
+        FROM sys_assistant_message
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <delete id="deleteByUser">
+        DELETE FROM sys_assistant_message WHERE user_id = #{userId}
+    </delete>
+
+    <select id="findRecentCompleted" resultType="org.examplexxx.trainlog.entity.AssistantMessage">
+        SELECT id, user_id, role, content, status, created_at FROM sys_assistant_message
+        WHERE user_id = #{userId} AND status = 'DONE' ORDER BY id DESC LIMIT #{limit}
+    </select>
+
+    <select id="countPending" resultType="int">
+        SELECT COUNT(*) FROM sys_assistant_message WHERE pending_user_id = #{userId}
+    </select>
+
+    <update id="expirePending">
+        UPDATE sys_assistant_message SET status = 'FAILED',
+           content = CASE WHEN content IS NULL OR content = '' THEN #{content} ELSE CONCAT(content, CHAR(10), CHAR(10), #{content}) END
+        WHERE status = 'PENDING' AND created_at &lt;= TIMESTAMPADD(SECOND, -#{seconds}, NOW())
+    </update>
+
+</mapper>

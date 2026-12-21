@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.DietRecordMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO diet_record
+            (user_id, recognition_task_id, meal_type, food_name, calories, protein, carbs, fat, eaten_date, created_at)
+        VALUES
+            (#{userId}, #{recognitionTaskId}, #{mealType}, #{foodName}, #{calories}, #{protein}, #{carbs}, #{fat}, #{eatenDate}, #{createdAt})
+    </insert>
+
+    <!-- 按日期查饮食记录，按 早/中/晚 顺序；date 为空则查该用户全部日期 -->
+    <select id="findByUserAndDate" resultType="org.examplexxx.trainlog.entity.DietRecord">
+        SELECT * FROM diet_record
+        WHERE user_id = #{userId}
+        <if test="date != null">AND eaten_date = #{date}</if>
+        ORDER BY FIELD(meal_type, 'BREAKFAST', 'LUNCH', 'DINNER'), id
+    </select>
+
+    <select id="findById" resultType="org.examplexxx.trainlog.entity.DietRecord">
+        SELECT * FROM diet_record
+        WHERE id = #{id} AND user_id = #{userId}
+    </select>
+
+    <!-- 改饮食记录（空值不更新） -->
+    <update id="update">
+        UPDATE diet_record
+        <set>
+            <if test="mealType != null and mealType != ''">meal_type = #{mealType},</if>
+            <if test="foodName != null and foodName != ''">food_name = #{foodName},</if>
+            <if test="calories != null">calories = #{calories},</if>
+            <if test="protein != null">protein = #{protein},</if>
+            <if test="carbs != null">carbs = #{carbs},</if>
+            <if test="fat != null">fat = #{fat},</if>
+            <if test="eatenDate != null">eaten_date = #{eatenDate},</if>
+        </set>
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM diet_record WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+</mapper>

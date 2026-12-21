@@ -2,6 +2,15 @@ server:
   port: ${SERVER_PORT:8080}
 
 spring:
+  # 加载项目根目录的 .env（KEY=VALUE，按 properties 解析）
+  # optional: 表示文件不存在也不报错
+  config:
+    import:
+      # 优先从 classpath 加载（Maven 会把 src/main/resources/.env 复制到 target/classes）
+      - "optional:classpath:.env[.properties]"
+      # 兜底：项目根目录 / 仓库根目录
+      - "optional:file:.env[.properties]"
+      - "optional:file:backend1/TrainLog/.env[.properties]"
   application:
     name: trainlog-backend
   profiles:
@@ -28,11 +37,9 @@ spring:
         acknowledge-mode: auto
         prefetch: 10
         default-requeue-rejected: false
+        # 识别任务在数据库内持久化重试次数和退避时间，避免容器重试叠加。
         retry:
-          enabled: true
-          initial-interval: 1s
-          max-attempts: 3
-          multiplier: 2
+          enabled: false
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: "jdbc:mysql://${trainlog.datasource.host}:${trainlog.datasource.port}/${trainlog.datasource.database}?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true"
@@ -60,7 +67,7 @@ app:
     ttl-seconds: 120
     width: 120
     height: 40
-    log-code: true
+    log-code: false
   register:
     enabled: ${REGISTER_ENABLED:true}
     invite-code: ${REGISTER_INVITE_CODE:}
@@ -94,7 +101,11 @@ logging:
     name: logs/trainlog.log
   level:
     root: INFO
-    org.examplexxx.trainlog: DEBUG
+    # 业务日志保持 INFO；需要看 SQL 时把下面这行临时改成 DEBUG
+    org.examplexxx.trainlog: INFO
+    # MyBatis 的 SqlSession / 连接日志（DEBUG）关掉，避免每个请求刷屏
+    org.mybatis: WARN
+    org.mybatis.spring: WARN
 springdoc:
   api-docs:
     path: /v3/api-docs
@@ -109,5 +120,6 @@ mybatis:
   type-aliases-package: org.examplexxx.trainlog.entity
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 走 SLF4J，由 logback 控制级别；StdOutImpl 直接 System.out，同步阻塞且无法分级
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
 

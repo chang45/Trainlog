@@ -12,8 +12,8 @@ public interface DietService {
 
     DietRecordVO create(DietRecordDTO dto);
 
-    /** 异步任务里没有登录上下文，用消息里的 userId 写入 */
-    DietRecordVO createForUser(Long userId, DietRecordDTO dto);
+    /** 异步识别任务使用数据库内的用户和任务编号。 */
+    DietRecordVO createForUser(Long userId, DietRecordDTO dto, String recognitionTaskId);
 
     DietRecordVO update(Long id, DietRecordDTO dto);
 

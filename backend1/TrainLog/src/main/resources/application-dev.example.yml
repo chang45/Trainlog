@@ -11,8 +11,8 @@ trainlog:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     host: ${TRAINLOG_DATASOURCE_HOST:127.0.0.1}
-    port: 3306
-    database: trainlog
+    port: ${TRAINLOG_DATASOURCE_PORT:3306}
+    database: ${TRAINLOG_DATASOURCE_DATABASE:trainlog}
     username: ${TRAINLOG_DATASOURCE_USERNAME:root}
     # 改成你自己的数据库密码，或设置环境变量 TRAINLOG_DATASOURCE_PASSWORD
     password: ${TRAINLOG_DATASOURCE_PASSWORD:}
@@ -33,6 +33,10 @@ trainlog:
     nickname: ${TRAINLOG_SEED_NICKNAME:训练者}
   jwt:
     # 至少 32 个字符，生产环境用环境变量 APP_JWT_SECRET 覆盖
-    admin-secret-key: ${APP_JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    admin-secret-key: ${APP_JWT_SECRET}
     admin-ttl: 720000
     admin-token-name: admin-token
+  ark:
+    api-key: ${ARK_API_KEY:}
+    model: ${ARK_MODEL:}
+

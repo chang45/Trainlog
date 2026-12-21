@@ -1,17 +1,20 @@
-# 后端构建产物
-backend/target/
-backend/db/
-backend/*.log
-backend/hs_err_pid*.log
+# 构建产物、下载依赖及运行日志（开发目录与提交副本均适用）
+**/target/
+**/node_modules/
+**/dist/
+**/logs/
+**/*.log.*
+**/*.class
+**/__pycache__/
+**/*.pyc
+coverage/
 
-# 前端依赖与构建产物
-frontend/node_modules/
-frontend/dist/
-frontend/*.log
-
-# 本地工具与截图
+# 本地工具、临时调试和备份
+.deps/
+.dsh_tmp/
 .tools/
 .trash/
+/提交成果/
 
 # IDE
 .idea/
@@ -24,8 +27,7 @@ Thumbs.db
 
 # ===== 敏感配置：绝对不要提交 =====
 # 数据库密码、OSS AccessKey、JWT 密钥都在这些文件里
-backend1/TrainLog/src/main/resources/application-dev.yml
-backend1/TrainLog/src/main/resources/application-local.yml
+**/application-dev.yml
 **/application-local.yml
 
 # 本地环境变量文件

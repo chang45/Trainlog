@@ -16,6 +16,9 @@ public class TrainingProgram {
 
     /** 所属用户 */
     private Long userId;
+    private Long createdBy;
+    private String source;
+    private Long coachRelationId;
 
     /** 计划名，例如：一周四练-增肌 */
     private String name;
@@ -28,6 +31,9 @@ public class TrainingProgram {
 
     /** 是否当前计划：每人最多一个 true */
     private Boolean active;
+
+    /** 计划及计划项修改版本。 */
+    private Integer version;
 
     /** 创建时间 */
     private LocalDateTime createdAt;

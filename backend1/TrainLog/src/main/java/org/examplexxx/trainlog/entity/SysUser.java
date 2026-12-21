@@ -2,7 +2,6 @@ package org.examplexxx.trainlog.entity;
 
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -22,12 +21,11 @@ public class SysUser {
 
     /** 昵称 */
     private String nickname;
+    /** 头像 OSS 地址 */
+    private String avatarUrl;
 
-    /** 身高（厘米） */
-    private BigDecimal heightCm;
-
-    /** 体重（公斤） */
-    private BigDecimal weightKg;
+    /** 角色：USER / ADMIN */
+    private String role;
 
     /** 年龄 */
     private Integer age;
@@ -46,4 +44,6 @@ public class SysUser {
 
     /** 累计登录次数 */
     private Integer loginCount;
+    /** 个人资料及头像修改版本。 */
+    private Integer profileVersion;
 }

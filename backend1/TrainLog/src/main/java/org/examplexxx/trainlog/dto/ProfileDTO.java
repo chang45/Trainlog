@@ -9,6 +9,7 @@ import java.math.BigDecimal;
  */
 @Data
 public class ProfileDTO {
+    private Integer profileVersion;
 
     /** 身高（厘米） */
     private BigDecimal heightCm;

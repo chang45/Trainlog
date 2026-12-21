@@ -1,0 +1,92 @@
+services:
+  mysql:
+    image: mysql:5.7
+    container_name: trainlog-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${TRAINLOG_DATASOURCE_PASSWORD:-123456}
+      MYSQL_DATABASE: ${TRAINLOG_DATASOURCE_DATABASE:-trainlog}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./backend1/TrainLog/sql/00-schema.sql:/docker-entrypoint-initdb.d/00-schema.sql:ro
+      - ./backend1/TrainLog/sql/training_exercise.sql:/docker-entrypoint-initdb.d/10-training-exercise.sql:ro
+      - ./backend1/TrainLog/sql/training_exercise_videos.sql:/docker-entrypoint-initdb.d/11-training-exercise-videos.sql:ro
+      - ./backend1/TrainLog/sql/training_exercise_expansion.sql:/docker-entrypoint-initdb.d/12-training-exercise-expansion.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${TRAINLOG_DATASOURCE_PASSWORD:-123456}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    container_name: trainlog-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: trainlog-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+
+  backend:
+    build: ./backend1/TrainLog
+    container_name: trainlog-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      TRAINLOG_DATASOURCE_HOST: mysql
+      TRAINLOG_DATASOURCE_PORT: 3306
+      TRAINLOG_DATASOURCE_DATABASE: ${TRAINLOG_DATASOURCE_DATABASE:-trainlog}
+      TRAINLOG_DATASOURCE_USERNAME: root
+      TRAINLOG_DATASOURCE_PASSWORD: ${TRAINLOG_DATASOURCE_PASSWORD:-123456}
+      TRAINLOG_REDIS_HOST: redis
+      TRAINLOG_REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      ARK_API_KEY: ${ARK_API_KEY:-}
+      ARK_MODEL: ${ARK_MODEL:-}
+      TRAINLOG_OSS_ACCESS_KEY_ID: ${TRAINLOG_OSS_ACCESS_KEY_ID:-}
+      TRAINLOG_OSS_ACCESS_KEY_SECRET: ${TRAINLOG_OSS_ACCESS_KEY_SECRET:-}
+      TRAINLOG_OSS_BUCKET_NAME: ${TRAINLOG_OSS_BUCKET_NAME:-}
+      TRAINLOG_OSS_ENDPOINT: ${TRAINLOG_OSS_ENDPOINT:-oss-cn-beijing.aliyuncs.com}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Please configure a new random APP_JWT_SECRET in .env}
+      TRAINLOG_SEED_PASSWORD: ${TRAINLOG_SEED_PASSWORD:-123456}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: trainlog-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  mysql-data:
+

@@ -15,6 +15,7 @@ import java.time.LocalDate;
 public class TrainingRecordVO {
 
     private Long id;
+    private Long taskId;
     private String title;
     private String category;
     private String type;

@@ -3,17 +3,18 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   deleteDietRecord,
   fetchDietRecords,
-  fetchRecognitionTask,
-  recognizeDietAsync,
   updateDietRecord
 } from '../api/diet'
-import { compressImage } from '../utils/image'
+import AppDialog from '../components/AppDialog.vue'
+import AppIcon from '../components/AppIcon.vue'
+import { useDietRecognition } from '../stores/dietRecognition'
+import { askConfirm } from '../utils/confirm'
 import { showToast } from '../utils/toast'
 
 const MEALS = [
-  { value: 'BREAKFAST', label: '早餐' },
-  { value: 'LUNCH', label: '午餐' },
-  { value: 'DINNER', label: '晚餐' }
+  { value: 'BREAKFAST', label: '早餐', icon: 'sun', color: '#c9922c', soft: '#fdf5e3' },
+  { value: 'LUNCH', label: '午餐', icon: 'bowl', color: '#f2542d', soft: '#fff0e9' },
+  { value: 'DINNER', label: '晚餐', icon: 'moon', color: '#7a5cd6', soft: '#f1edfd' }
 ]
 
 function today() {
@@ -26,9 +27,11 @@ function today() {
 const date = ref(today())
 const records = ref([])
 const loading = ref(false)
-const recognizing = ref('')
+const { pending, completed, recognizing: busy, startRecognition, resumeRecognition } = useDietRecognition()
+const recognizing = computed(() => pending.value?.date === date.value ? pending.value.mealType : '')
 const fileInput = ref(null)
 const activeMeal = ref('BREAKFAST')
+let loadRequestId = 0
 
 const dialogOpen = ref(false)
 const editingId = ref(null)
@@ -52,6 +55,41 @@ const totals = computed(() =>
   }, { calories: 0, protein: 0, carbs: 0, fat: 0 })
 )
 
+const macros = computed(() => {
+  const energy = {
+    protein: totals.value.protein * 4,
+    carbs: totals.value.carbs * 4,
+    fat: totals.value.fat * 9
+  }
+  const sum = energy.protein + energy.carbs + energy.fat
+  return [
+    { key: 'protein', label: '蛋白质', color: 'var(--action)' },
+    { key: 'carbs', label: '碳水化合物', color: '#099d8c' },
+    { key: 'fat', label: '脂肪', color: '#ed8c32' }
+  ].map(macro => ({
+    ...macro,
+    value: totals.value[macro.key],
+    percent: sum ? energy[macro.key] / sum * 100 : 0
+  }))
+})
+
+// 环形图使用原始比例，仅在显示百分比时取整。
+const macroRing = computed(() => {
+  let end = 0
+  const stops = macros.value.map(macro => {
+    const start = end
+    end += macro.percent
+    return macro.color + ' ' + start + '% ' + end + '%'
+  })
+  return end ? 'conic-gradient(' + stops.join(', ') + ')' : 'var(--g-150)'
+})
+
+const dateLabel = computed(() => {
+  if (!date.value) return '今天'
+  const [, m, d] = date.value.split('-')
+  return `${Number(m)} 月 ${Number(d)} 日`
+})
+
 function mealLabel(type) {
   return MEALS.find((meal) => meal.value === type)?.label || '用餐'
 }
@@ -60,67 +98,35 @@ function mealRecords(type) {
   return records.value.filter((item) => item.mealType === type)
 }
 
+function mealCalories(type) {
+  return mealRecords(type).reduce((sum, item) => sum + (Number(item.calories) || 0), 0)
+}
+
 async function load() {
+  const requestId = ++loadRequestId
+  const requestedDate = date.value
   loading.value = true
   try {
-    records.value = await fetchDietRecords(date.value)
+    const data = await fetchDietRecords(requestedDate)
+    if (requestId === loadRequestId) records.value = Array.isArray(data) ? data : []
   } catch (e) {
-    showToast(e.message, 'error')
+    if (requestId === loadRequestId) showToast(e.message, 'error')
   } finally {
-    loading.value = false
+    if (requestId === loadRequestId) loading.value = false
   }
 }
 
 function triggerUpload(mealType) {
+  if (busy.value) return
   activeMeal.value = mealType
   fileInput.value?.click()
 }
 
-async function onFileChange(event) {
+function onFileChange(event) {
   const file = event.target.files?.[0]
   event.target.value = ''
   if (!file) return
-
-  recognizing.value = activeMeal.value
-  try {
-    const imageBase64 = await compressImage(file)
-    const taskId = await recognizeDietAsync({
-      mealType: activeMeal.value,
-      imageBase64,
-      eatenDate: date.value
-    })
-    showToast('已提交识别，正在后台处理…')
-    pollTask(taskId)
-  } catch (e) {
-    showToast(e.message, 'error')
-    recognizing.value = ''
-  }
-}
-
-async function pollTask(taskId) {
-  for (let i = 0; i < 40; i += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    try {
-      const task = await fetchRecognitionTask(taskId)
-      if (task.status === 'SUCCESS') {
-        showToast('识别完成，已自动加入饮食记录')
-        await load()
-        recognizing.value = ''
-        return
-      }
-      if (task.status === 'FAILED') {
-        showToast(task.errorMessage || '识别失败，请换一张图重试', 'error')
-        recognizing.value = ''
-        return
-      }
-    } catch (e) {
-      showToast(e.message, 'error')
-      recognizing.value = ''
-      return
-    }
-  }
-  showToast('识别超时，请稍后刷新查看', 'error')
-  recognizing.value = ''
+  void startRecognition(file, activeMeal.value, date.value)
 }
 
 function openEdit(item) {
@@ -162,152 +168,180 @@ async function saveEdit() {
 }
 
 async function remove(item) {
-  if (!window.confirm(`删除「${item.foodName}」？`)) return
+  const ok = await askConfirm({
+    title: '删除饮食记录',
+    message: `确定删除「${item.foodName}」这条饮食记录吗？删除后无法恢复。`,
+    confirmText: '删除记录'
+  })
+  if (!ok) return
   try {
     await deleteDietRecord(item.id)
     await load()
+    showToast('饮食记录已删除，可重新添加')
   } catch (e) {
     showToast(e.message, 'error')
   }
 }
 
 watch(date, load)
-onMounted(load)
+watch(completed, result => {
+  if (result?.status === 'SUCCESS' && result.date === date.value) void load()
+})
+onMounted(() => {
+  void resumeRecognition()
+  void load()
+})
 </script>
 
 <template>
   <div>
     <header class="page-head">
-      <div>
-        <p class="eyebrow">每日饮食</p>
-        <h1 class="page-title">今天吃了什么？</h1>
-        <p class="page-sub">拍张照片，让 AI 估算热量和蛋白质，结果可以手动改。</p>
+      <div class="page-head-text">
+        <h1 class="page-title">每日饮食</h1>
+        <p class="page-sub">拍照记录三餐，AI 估算热量和营养素，识别后可手动调整。</p>
       </div>
-      <div class="actions">
-        <input v-model="date" class="input" type="date" style="width: 150px" />
+      <div class="page-actions">
+        <input v-model="date" class="input" type="date" style="width: 158px" aria-label="选择日期" />
       </div>
     </header>
 
-    <section class="panel diet-summary">
-      <div class="panel-body diet-totals">
-        <div class="diet-total">
-          <span>今日热量</span>
-          <b>{{ Math.round(totals.calories) }}</b>
-          <small>千卡</small>
+    <div v-if="pending && pending.date !== date" class="recognition-notice" role="status">
+      <span class="spinner dark" aria-hidden="true"></span>
+      {{ pending.date }} 的{{ mealLabel(pending.mealType) }}照片正在识别
+      <button class="text-button" type="button" @click="date = pending.date">查看进度</button>
+    </div>
+
+    <section class="panel macro-panel" :aria-busy="loading">
+      <div class="macro-ring" :style="{ background: loading ? 'var(--g-150)' : macroRing }">
+        <div class="macro-energy">
+          <span>总摄入</span>
+          <b>{{ loading ? '—' : Math.round(totals.calories) }}</b>
+          <span>千卡</span>
         </div>
-        <div class="diet-total">
-          <span>蛋白质</span>
-          <b>{{ totals.protein.toFixed(1) }}</b>
-          <small>克</small>
-        </div>
-        <div class="diet-total">
-          <span>碳水</span>
-          <b>{{ totals.carbs.toFixed(1) }}</b>
-          <small>克</small>
-        </div>
-        <div class="diet-total">
-          <span>脂肪</span>
-          <b>{{ totals.fat.toFixed(1) }}</b>
-          <small>克</small>
+      </div>
+      <div class="macro-summary">
+        <h2 class="panel-title">营养素供能占比</h2>
+        <p class="panel-sub">{{ dateLabel }} · {{ loading ? '读取中…' : records.length + ' 条饮食记录' }}</p>
+      </div>
+      <div class="macro-grid">
+        <div v-for="macro in macros" :key="macro.key" class="macro-card" :style="{ '--macro-color': macro.color }">
+          <span class="macro-label">{{ macro.label }}</span>
+          <div class="macro-value">{{ loading ? '—' : macro.value.toFixed(1) }}<small>g</small></div>
+          <span class="macro-share">{{ loading ? '—' : Math.round(macro.percent) + '%' }}</span>
         </div>
       </div>
     </section>
 
     <input ref="fileInput" type="file" accept="image/*" style="display: none" @change="onFileChange" />
 
-    <div v-if="loading" class="panel">
-      <div class="panel-body loading">正在加载饮食记录…</div>
+    <div v-if="loading" class="diet-meals">
+      <div v-for="i in 3" :key="i" class="skeleton" style="height: 260px; border-radius: 16px"></div>
     </div>
 
     <div v-else class="diet-meals">
-      <section v-for="meal in MEALS" :key="meal.value" class="panel diet-meal">
-        <header class="panel-head">
-          <div>
-            <h2 class="panel-title">{{ meal.label }}</h2>
-            <p class="panel-sub">{{ mealRecords(meal.value).length }} 条记录</p>
-          </div>
-          <button class="btn btn-sm" type="button" :disabled="Boolean(recognizing)"
-                  @click="triggerUpload(meal.value)">
-            {{ recognizing === meal.value ? '识别中…' : '拍照识别' }}
-          </button>
-        </header>
-        <div class="panel-body">
-          <div v-if="!mealRecords(meal.value).length" class="empty" style="padding: 18px 0">
-            <p>还没有记录，拍一张试试。</p>
-          </div>
-          <div v-else class="diet-list">
-            <div v-for="item in mealRecords(meal.value)" :key="item.id" class="diet-item">
-              <div class="diet-item-main">
-                <b>{{ item.foodName }}</b>
-                <span class="diet-item-meta">
-                  {{ item.calories ?? 0 }} 千卡 · 蛋白 {{ item.protein ?? 0 }}g · 碳水 {{ item.carbs ?? 0 }}g
-                </span>
-              </div>
-              <div class="diet-item-actions">
-                <button class="link-btn" type="button" @click="openEdit(item)">编辑</button>
-                <button class="link-btn" type="button" @click="remove(item)">删除</button>
-              </div>
+      <section v-for="meal in MEALS" :key="meal.value" class="meal-card" :style="{ '--meal-tint': meal.soft, '--meal-color': meal.color }">
+        <header class="meal-head">
+          <span class="meal-icon" aria-hidden="true"><AppIcon :name="meal.icon" :size="21" /></span>
+          <div class="meal-head-main">
+            <h2 class="meal-title">{{ meal.label }}</h2>
+            <div class="meal-count">
+              {{ mealRecords(meal.value).length }} 条记录 · {{ mealCalories(meal.value) }} 千卡
             </div>
           </div>
+          <button class="meal-upload" type="button" :disabled="busy"
+                  @click="triggerUpload(meal.value)">
+            <AppIcon :name="recognizing === meal.value ? 'refresh' : 'camera'" :size="14" />
+            {{ recognizing === meal.value ? '识别中' : '拍照识别' }}
+          </button>
+        </header>
+
+        <div class="meal-body">
+          <template v-if="mealRecords(meal.value).length">
+            <div v-if="recognizing === meal.value" class="meal-recognizing" role="status">
+              <span class="spinner dark" aria-hidden="true"></span>
+              {{ pending?.progress || '正在提交照片…' }}
+            </div>
+            <div class="meal-list">
+              <div v-for="item in mealRecords(meal.value)" :key="item.id" class="meal-item">
+                <div class="meal-item-main">
+                  <div class="meal-item-name">{{ item.foodName }}</div>
+                  <div class="meal-item-macros">
+                    蛋白 {{ item.protein ?? 0 }}g · 碳水 {{ item.carbs ?? 0 }}g · 脂肪 {{ item.fat ?? 0 }}g
+                  </div>
+                </div>
+                <span class="meal-item-kcal">{{ item.calories ?? 0 }}<small> 千卡</small></span>
+                <div class="meal-item-actions">
+                  <button class="icon-btn" type="button" title="编辑" @click="openEdit(item)">
+                    <AppIcon name="edit" :size="14" />
+                  </button>
+                  <button class="icon-btn danger" type="button" title="删除" @click="remove(item)">
+                    <AppIcon name="trash" :size="14" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div v-else-if="recognizing === meal.value" class="meal-recognizing" role="status">
+            <span class="spinner dark" aria-hidden="true"></span>
+            {{ pending?.progress || '正在提交照片…' }}
+          </div>
+
+          <button v-else class="meal-drop" type="button" :disabled="busy"
+                  @click="triggerUpload(meal.value)">
+            <AppIcon name="camera" :size="20" />
+            <b>拍张照片记录{{ meal.label }}</b>
+            <small>AI 自动估算热量与三大营养素</small>
+          </button>
         </div>
       </section>
     </div>
 
-    <Teleport to="body">
-      <div v-if="dialogOpen" class="overlay" @click.self="dialogOpen = false">
-        <section class="dialog" role="dialog" aria-modal="true" aria-label="编辑饮食记录">
-          <header class="dialog-head">
-            <div>
-              <h2>编辑饮食记录</h2>
-              <p>AI 识别结果可以手动改，改完保存即可。</p>
-            </div>
-            <button class="icon-btn" type="button" title="关闭" @click="dialogOpen = false">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"
-                   stroke-linecap="round">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </header>
+    <AppDialog
+      :open="dialogOpen"
+      title="编辑饮食记录"
+      subtitle="AI 识别结果可以手动改，改完保存即可。"
+      icon="bowl"
+      :busy="saving"
+      @update:open="dialogOpen = $event"
+    >
+      <form @submit.prevent="saveEdit">
+        <div class="form-grid">
+          <div class="field">
+            <label for="diet-meal">餐次</label>
+            <select id="diet-meal" v-model="form.mealType" class="input">
+              <option v-for="meal in MEALS" :key="meal.value" :value="meal.value">{{ meal.label }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="diet-food">食物</label>
+            <input id="diet-food" v-model="form.foodName" class="input" maxlength="100" />
+          </div>
+          <div class="field">
+            <label for="diet-calories">热量（千卡）</label>
+            <input id="diet-calories" v-model="form.calories" class="input" type="number" min="0" max="5000" />
+          </div>
+          <div class="field">
+            <label for="diet-protein">蛋白质（克）</label>
+            <input id="diet-protein" v-model="form.protein" class="input" type="number" min="0" max="500" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="diet-carbs">碳水（克）</label>
+            <input id="diet-carbs" v-model="form.carbs" class="input" type="number" min="0" max="500" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="diet-fat">脂肪（克）</label>
+            <input id="diet-fat" v-model="form.fat" class="input" type="number" min="0" max="500" step="0.1" />
+          </div>
+        </div>
+      </form>
 
-          <form class="dialog-body" @submit.prevent="saveEdit">
-            <div class="form-grid">
-              <div class="field">
-                <label for="diet-meal">餐次</label>
-                <select id="diet-meal" v-model="form.mealType" class="input">
-                  <option v-for="meal in MEALS" :key="meal.value" :value="meal.value">{{ meal.label }}</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="diet-food">食物</label>
-                <input id="diet-food" v-model="form.foodName" class="input" maxlength="100" />
-              </div>
-              <div class="field">
-                <label for="diet-calories">热量（千卡）</label>
-                <input id="diet-calories" v-model="form.calories" class="input" type="number" min="0" max="5000" />
-              </div>
-              <div class="field">
-                <label for="diet-protein">蛋白质（克）</label>
-                <input id="diet-protein" v-model="form.protein" class="input" type="number" min="0" max="500" step="0.1" />
-              </div>
-              <div class="field">
-                <label for="diet-carbs">碳水（克）</label>
-                <input id="diet-carbs" v-model="form.carbs" class="input" type="number" min="0" max="500" step="0.1" />
-              </div>
-              <div class="field">
-                <label for="diet-fat">脂肪（克）</label>
-                <input id="diet-fat" v-model="form.fat" class="input" type="number" min="0" max="500" step="0.1" />
-              </div>
-            </div>
-          </form>
-
-          <footer class="dialog-foot">
-            <button class="btn btn-ghost" type="button" :disabled="saving" @click="dialogOpen = false">取消</button>
-            <button class="btn" type="button" :disabled="saving" @click="saveEdit">
-              {{ saving ? '保存中' : '保存修改' }}
-            </button>
-          </footer>
-        </section>
-      </div>
-    </Teleport>
+      <template #footer>
+        <button class="btn btn-ghost" type="button" :disabled="saving" @click="dialogOpen = false">取消</button>
+        <button class="btn" type="button" :disabled="saving" @click="saveEdit">
+          {{ saving ? '保存中' : '保存修改' }}
+        </button>
+      </template>
+    </AppDialog>
   </div>
 </template>

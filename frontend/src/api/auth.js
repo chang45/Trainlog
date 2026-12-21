@@ -55,3 +55,16 @@ export function fetchMe() {
 export function updateProfile(payload) {
   return http.put('/auth/profile', payload).then((res) => res.data)
 }
+
+/** 复用通用图片上传接口，再保存到当前用户资料。 */
+export async function uploadAvatar(file, profileVersion) {
+  const data = new FormData()
+  data.append('file', file)
+  const uploaded = await http.post('/common/upload', data, { timeout: 30000 })
+  return http.put('/auth/avatar', { avatarUrl: uploaded.data, profileVersion }).then((res) => res.data)
+}
+
+/** 退出登录：让后端把 token 加入黑名单 */
+export function logout() {
+  return http.post('/auth/logout').then((res) => res.data)
+}

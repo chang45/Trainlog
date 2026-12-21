@@ -8,6 +8,8 @@ USE trainlog;
 CREATE TABLE IF NOT EXISTS user_nutrition_target (
     id             BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     user_id        BIGINT      NOT NULL                COMMENT '用户ID，外键 sys_user.id',
+    height_cm      DECIMAL(5,2) DEFAULT NULL           COMMENT '身高（厘米）',
+    weight_kg      DECIMAL(5,2) DEFAULT NULL           COMMENT '体重（公斤）',
     daily_calories INT         DEFAULT NULL            COMMENT '每日总消耗（千卡）',
     protein_normal INT         DEFAULT NULL            COMMENT '正常维持蛋白质（克/天）',
     protein_bulk   INT         DEFAULT NULL            COMMENT '增肌蛋白质（克/天）',

@@ -25,7 +25,11 @@ public class ArkConfig {
     public ArkService arkService(ArkProperties properties) {
         String apiKey = properties.getApiKey() == null ? "" : properties.getApiKey().trim();
         if (apiKey.isEmpty()) {
-            log.warn("ark.api-key 未配置，ArkService 可以创建但调用会失败，请设置环境变量 ARK_API_KEY");
+            // Ark SDK 的 build() 会校验 key，为空会抛 ArkException，这里用占位 key 保证应用能启动；
+            // 业务层通过 ArkProperties.getApiKey() 判断是否为空，为空就走公式降级，不会真正调用大模型。
+            log.warn("ark.api-key 未配置，ArkService 用占位 key 创建；AI 接口将自动降级为公式估算，"
+                    + "需要大模型时请设置环境变量 ARK_API_KEY");
+            apiKey = "placeholder-api-key-not-configured";
         }
 
         return ArkService.builder()

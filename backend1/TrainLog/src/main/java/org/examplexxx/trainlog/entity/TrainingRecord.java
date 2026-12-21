@@ -13,6 +13,8 @@ public class TrainingRecord {
 
     /** 主键 */
     private Long id;
+    /** 读取列表时关联的周任务，非 training_record 的物理列。 */
+    private Long taskId;
 
     /** 所属用户，对应 sys_user.id */
     private Long userId;

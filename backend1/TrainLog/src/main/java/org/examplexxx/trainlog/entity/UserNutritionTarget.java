@@ -2,6 +2,7 @@ package org.examplexxx.trainlog.entity;
 
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -15,6 +16,12 @@ public class UserNutritionTarget {
 
     /** 外键：sys_user.id */
     private Long userId;
+
+    /** 身高（厘米） */
+    private BigDecimal heightCm;
+
+    /** 体重（公斤） */
+    private BigDecimal weightKg;
 
     /** 每日总消耗（千卡） */
     private Integer dailyCalories;

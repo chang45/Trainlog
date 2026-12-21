@@ -11,6 +11,9 @@ import java.util.List;
 @Data
 public class TrainingProgramDTO {
 
+    /** 编辑时携带读取计划时的版本，防止覆盖其他终端的修改。 */
+    private Integer version;
+
     /** 计划名 */
     private String name;
 

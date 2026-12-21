@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS diet_record (
     fat        DECIMAL(6,1) DEFAULT NULL            COMMENT '脂肪（克）',
     eaten_date DATE         NOT NULL                COMMENT '日期',
     created_at DATETIME(6)  NOT NULL                COMMENT '创建时间',
+    recognition_task_id VARCHAR(64) DEFAULT NULL,
+    UNIQUE KEY uk_diet_recognition_task (recognition_task_id),
     PRIMARY KEY (id),
     KEY idx_diet_user_date (user_id, eaten_date),
     CONSTRAINT fk_diet_user FOREIGN KEY (user_id)

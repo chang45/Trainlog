@@ -2,6 +2,11 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { estimateCalories } from '../api/ai'
 import { createRecord, updateRecord } from '../api/training'
+import { fetchMyWeekTasks } from '../api/coach'
+import { isoDate, mondayOf } from '../utils/date'
+import { prepareAchievements, checkNewAchievements } from '../stores/achievements'
+import AppDialog from './AppDialog.vue'
+import AppIcon from './AppIcon.vue'
 import { showToast } from '../utils/toast'
 import {
   TRAINING_CATEGORIES,
@@ -31,8 +36,25 @@ const form = reactive({
   weightKg: '',
   calories: '',
   intensity: 6,
-  notes: ''
+  notes: '',
+  taskId: null
 })
+const weekTasks = ref([])
+const availableTasks = computed(() => weekTasks.value.filter(task =>
+  task.category === form.category && (!task.type || task.type === form.type)
+  && (!task.recordId || task.recordId === props.record?.id)))
+
+async function loadTasks() {
+  if (!props.open || !form.trainingDate) return
+  const requestedDate = form.trainingDate
+  try {
+    const result = await fetchMyWeekTasks(isoDate(mondayOf(new Date(`${requestedDate}T12:00:00`))))
+    if (requestedDate === form.trainingDate) {
+      weekTasks.value = result
+      if (form.taskId && !result.some(item => item.id === form.taskId)) form.taskId = null
+    }
+  } catch { weekTasks.value = [] }
+}
 const error = ref('')
 const saving = ref(false)
 const aiLoading = ref(false)
@@ -66,6 +88,8 @@ function reset() {
   form.calories = source?.calories ?? ''
   form.intensity = source?.intensity ?? 6
   form.notes = source?.notes || ''
+  form.taskId = source?.taskId ?? null
+  weekTasks.value = []
   error.value = ''
   aiLoading.value = false
   aiHint.value = ''
@@ -101,9 +125,18 @@ watch(
 watch(
   () => props.open,
   (open) => {
-    if (open) reset()
+    if (open) {
+      reset()
+      void loadTasks()
+    }
   }
 )
+watch(() => form.trainingDate, loadTasks)
+watch(() => [form.category, form.type], () => {
+  if (weekTasks.value.length && form.taskId && !availableTasks.value.some(item => item.id === form.taskId)) {
+    form.taskId = null
+  }
+})
 
 function close() {
   if (saving.value) return
@@ -172,11 +205,13 @@ async function submit() {
     weightKg: isCardio.value || form.weightKg === '' ? null : Number(form.weightKg),
     calories: form.calories === '' ? null : Number(form.calories),
     intensity: Number(form.intensity),
-    notes: form.notes.trim() || null
+    notes: form.notes.trim() || null,
+    taskId: form.taskId === '' ? null : form.taskId
   }
 
   saving.value = true
   try {
+    await prepareAchievements()
     if (props.record) {
       await updateRecord(props.record.id, payload)
       showToast('训练记录已更新')
@@ -186,6 +221,7 @@ async function submit() {
     }
     emit('saved')
     emit('update:open', false)
+    void checkNewAchievements()
   } catch (e) {
     error.value = e.message
   } finally {
@@ -195,24 +231,17 @@ async function submit() {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div v-if="open" class="overlay" @click.self="close">
-      <section class="dialog" role="dialog" aria-modal="true" aria-label="训练记录">
-        <header class="dialog-head">
-          <div>
-            <h2>{{ record ? '编辑训练' : '记录一次训练' }}</h2>
-            <p>{{ record ? '调整这次训练的细节' : '花一分钟记下来，之后才有迹可循' }}</p>
-          </div>
-          <button class="icon-btn" type="button" title="关闭" @click="close">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"
-                 stroke-linecap="round">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </header>
-
-        <form class="dialog-body" @submit.prevent="submit">
-          <div class="form-grid">
+  <AppDialog
+    :open="open"
+    :title="record ? '编辑训练' : '记录一次训练'"
+    :subtitle="record ? '调整这次训练的细节' : '花一分钟记下来，之后才有迹可循'"
+    icon="dumbbell"
+    wide
+    :busy="saving"
+    @update:open="close"
+  >
+    <form @submit.prevent="submit">
+      <div class="form-grid">
             <div class="field full">
               <label for="record-title">训练项目</label>
               <input id="record-title" v-model="form.title" class="input" maxlength="80"
@@ -236,6 +265,17 @@ async function submit() {
               <select id="record-type" v-model="form.type" class="input">
                 <option v-for="item in typeOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
               </select>
+            </div>
+
+            <div class="field full">
+              <label for="record-task">计入本周任务</label>
+              <select id="record-task" v-model="form.taskId" class="input">
+                <option :value="null">额外训练（不计入计划）</option>
+                <option v-for="item in availableTasks" :key="item.id" :value="item.id">
+                  {{ item.programName || (item.coachRelationId ? '教练安排' : '我的计划') }} · {{ item.scheduledDate || '本周内' }} · {{ item.type ? typeLabel(item.type) : item.category }} {{ item.note || '' }}
+                </option>
+              </select>
+              <span class="hint">一次训练只计入一项任务。</span>
             </div>
 
             <div class="field">
@@ -274,7 +314,9 @@ async function submit() {
                        placeholder="例如：320" />
                 <button class="btn btn-ghost btn-sm" type="button" :disabled="aiLoading || saving"
                         @click="estimateCaloriesByAi">
-                  {{ aiLoading ? '估算中…' : 'AI 估算' }}
+                  <span v-if="aiLoading" class="spinner dark" aria-hidden="true"></span>
+                  <AppIcon v-else name="sparkles" :size="14" />
+                  {{ aiLoading ? '估算中' : 'AI 估算' }}
                 </button>
               </div>
               <span v-if="aiHint" class="hint">{{ aiHint }}</span>
@@ -283,7 +325,8 @@ async function submit() {
             <div class="field">
               <label for="record-intensity">主观强度 RPE</label>
               <div class="range-row">
-                <input id="record-intensity" v-model="form.intensity" type="range" min="1" max="10" step="1" />
+                <input id="record-intensity" v-model="form.intensity" type="range" min="1" max="10" step="1"
+                       :style="{ '--range': ((Number(form.intensity) - 1) / 9 * 100) + '%' }" />
                 <span class="range-value">{{ form.intensity }}</span>
               </div>
               <span class="hint">1 = 很轻松，10 = 极限</span>
@@ -294,19 +337,22 @@ async function submit() {
               <textarea id="record-notes" v-model="form.notes" class="input" maxlength="500"
                         :placeholder="isCardio ? '配速、坡度、心率……' : '动作、组数、重量……'"></textarea>
             </div>
-          </div>
 
-          <p v-if="error" class="error-text" role="alert">{{ error }}</p>
-        </form>
+            <div class="tip-box full">
+              <AppIcon name="info" :size="14" />
+              <span>训练日期、时长和强度是统计的核心字段；热量可以先空着，之后用 AI 估算补上。</span>
+            </div>
+      </div>
 
-        <footer class="dialog-foot">
-          <button class="btn btn-ghost" type="button" :disabled="saving" @click="close">取消</button>
-          <button class="btn" type="button" :disabled="saving" @click="submit">
-            <span v-if="saving" class="spinner" aria-hidden="true"></span>
-            {{ saving ? '保存中' : '保存记录' }}
-          </button>
-        </footer>
-      </section>
-    </div>
-  </Teleport>
+      <p v-if="error" class="error-text" role="alert">{{ error }}</p>
+    </form>
+
+    <template #footer>
+      <button class="btn btn-ghost" type="button" :disabled="saving" @click="close">取消</button>
+      <button class="btn" type="button" :disabled="saving" @click="submit">
+        <span v-if="saving" class="spinner" aria-hidden="true"></span>
+        {{ saving ? '保存中' : '保存记录' }}
+      </button>
+    </template>
+  </AppDialog>
 </template>

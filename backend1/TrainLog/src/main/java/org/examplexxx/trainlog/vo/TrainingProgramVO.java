@@ -14,12 +14,15 @@ import java.util.List;
 public class TrainingProgramVO {
 
     private Long id;
+    private String source;
+    private Long createdBy;
     private String name;
     private String description;
     private String goal;
 
     /** 是否当前计划 */
     private Boolean active;
+    private Integer version;
 
     private List<TrainingProgramItemVO> items = new ArrayList<>();
 

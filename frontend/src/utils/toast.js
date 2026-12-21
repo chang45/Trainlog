@@ -7,7 +7,7 @@ let seed = 0
 export function showToast(message, type = 'success') {
   const id = ++seed
   toasts.push({ id, message, type })
-  window.setTimeout(() => removeToast(id), 2600)
+  window.setTimeout(() => removeToast(id), 3200)
 }
 
 export function removeToast(id) {

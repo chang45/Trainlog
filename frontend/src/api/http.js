@@ -49,6 +49,9 @@ http.interceptors.request.use((config) => {
     const tokenName = localStorage.getItem(TOKEN_NAME_KEY) || 'admin-token'
     config.headers[tokenName] = token
   }
+  if (token && ['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase()) && !config.headers['X-Request-Id']) {
+    config.headers['X-Request-Id'] = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+  }
   return config
 })
 
@@ -59,14 +62,15 @@ http.interceptors.response.use(
     const message = error.response?.data?.message
     const url = error.config?.url || ''
     const isAuthEntry = url.includes('/auth/login') || url.includes('/auth/register')
+    const isSessionCheck = url.includes('/auth/me')
     if (status === 401 && !isAuthEntry) {
       clearToken()
-      if (!window.location.pathname.startsWith('/login')) {
-        window.location.assign('/login')
+      if (!isSessionCheck && !window.location.pathname.startsWith('/login')) {
+        window.location.replace('/login')
       }
     }
     if (message) {
-      return Promise.reject(new Error(message))
+      return Promise.reject(Object.assign(new Error(message), { status }))
     }
     if (error.code === 'ECONNABORTED') {
       return Promise.reject(new Error('请求超时，请检查后端是否已启动'))

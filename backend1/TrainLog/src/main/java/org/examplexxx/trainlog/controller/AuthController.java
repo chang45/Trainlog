@@ -1,6 +1,8 @@
 package org.examplexxx.trainlog.controller;
 
+import org.examplexxx.trainlog.constant.AuthMessageConstant;
 import org.examplexxx.trainlog.dto.LoginDTO;
+import org.examplexxx.trainlog.dto.AvatarDTO;
 import org.examplexxx.trainlog.dto.ProfileDTO;
 import org.examplexxx.trainlog.result.Result;
 import org.examplexxx.trainlog.service.AuthService;
@@ -28,7 +30,7 @@ public class AuthController {
      */
     @PostMapping("/login")
     public Result<LoginVO> login(@RequestBody LoginDTO dto) {
-        return Result.success("登录成功", authService.login(dto));
+        return Result.success(AuthMessageConstant.LOGIN_SUCCESS, authService.login(dto));
     }
 
     /**
@@ -36,7 +38,7 @@ public class AuthController {
      */
     @PostMapping("/register")
     public Result<LoginVO> register(@RequestBody LoginDTO dto) {
-        return Result.success("注册成功", authService.register(dto));
+        return Result.success(AuthMessageConstant.REGISTER_SUCCESS, authService.register(dto));
     }
 
     /**
@@ -52,6 +54,23 @@ public class AuthController {
      */
     @PutMapping("/profile")
     public Result<UserVO> updateProfile(@RequestBody ProfileDTO dto) {
-        return Result.success("资料已保存", authService.updateProfile(dto));
+        return Result.success(AuthMessageConstant.PROFILE_SAVED, authService.updateProfile(dto));
+    }
+
+    /** 保存当前用户上传到 OSS 的头像。 */
+    @PutMapping("/avatar")
+    public Result<UserVO> updateAvatar(@RequestBody AvatarDTO dto) {
+        return Result.success(authService.updateAvatar(dto));
+    }
+
+    /**
+     * 退出登录：POST /auth/logout
+     *
+     * <p>把当前 token 加入 Redis 黑名单，直到它自然过期。
+     */
+    @PostMapping("/logout")
+    public Result<Void> logout() {
+        authService.logout();
+        return Result.<Void>success(AuthMessageConstant.LOGOUT_SUCCESS, null);
     }
 }

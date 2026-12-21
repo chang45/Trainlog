@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.TrainingProgramItemMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO training_program_item (program_id, category, type, goal, note, sort)
+        VALUES (#{programId}, #{category}, #{type}, #{goal}, #{note}, #{sort})
+    </insert>
+
+    <select id="findByProgram" resultType="org.examplexxx.trainlog.entity.TrainingProgramItem">
+        SELECT * FROM training_program_item
+        WHERE program_id = #{programId}
+        ORDER BY sort, id
+    </select>
+    <select id="findByProgramForUpdate" resultType="org.examplexxx.trainlog.entity.TrainingProgramItem">
+        SELECT * FROM training_program_item WHERE program_id = #{programId} ORDER BY sort, id FOR UPDATE
+    </select>
+    <!-- 教练保存完整计划项时允许显式清空选填字段。 -->
+    <update id="replaceForCoach">
+        UPDATE training_program_item SET category = #{category}, type = #{type}, goal = #{goal}, note = #{note}, sort = #{sort}
+        WHERE id = #{id} AND program_id = #{programId}
+    </update>
+
+    <select id="findById" resultType="org.examplexxx.trainlog.entity.TrainingProgramItem">
+        SELECT * FROM training_program_item
+        WHERE id = #{id} AND program_id = #{programId}
+    </select>
+
+    <!-- 改计划项（空值不更新） -->
+    <update id="update">
+        UPDATE training_program_item
+        <set>
+            <if test="category != null and category != ''">category = #{category},</if>
+            <if test="type != null and type != ''">type = #{type},</if>
+            <if test="goal != null and goal != ''">goal = #{goal},</if>
+            <if test="note != null">note = #{note},</if>
+            <if test="sort != null">sort = #{sort},</if>
+        </set>
+        WHERE id = #{id} AND program_id = #{programId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM training_program_item
+        WHERE id = #{id} AND program_id = #{programId}
+    </delete>
+
+</mapper>

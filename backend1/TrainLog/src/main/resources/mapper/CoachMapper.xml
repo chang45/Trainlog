@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.CoachMapper">
+    <insert id="invite" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO coach_invitation(coach_id, student_id, status, expires_at, created_at)
+        VALUES (#{coachId}, #{studentId}, #{status}, #{expiresAt}, #{createdAt})
+    </insert>
+    <sql id="invitationColumns">
+        i.id, i.coach_id, i.student_id, i.status, i.expires_at, i.created_at,
+        COALESCE(u.nickname, u.username) AS coach_name
+    </sql>
+    <select id="invitation" resultType="org.examplexxx.trainlog.entity.CoachInvitation">
+        SELECT <include refid="invitationColumns"/> FROM coach_invitation i
+        JOIN sys_user u ON u.id = i.coach_id WHERE i.id = #{id}
+    </select>
+    <select id="lockInvitation" resultType="org.examplexxx.trainlog.entity.CoachInvitation">
+        SELECT <include refid="invitationColumns"/> FROM coach_invitation i
+        JOIN sys_user u ON u.id = i.coach_id WHERE i.id = #{id} FOR UPDATE
+    </select>
+    <select id="invitationsForStudent" resultType="org.examplexxx.trainlog.entity.CoachInvitation">
+        SELECT <include refid="invitationColumns"/> FROM coach_invitation i
+        JOIN sys_user u ON u.id = i.coach_id WHERE i.student_id = #{studentId}
+        ORDER BY i.id DESC LIMIT 50
+    </select>
+    <select id="invitationsForCoach" resultType="org.examplexxx.trainlog.entity.CoachInvitation">
+        SELECT <include refid="invitationColumns"/> FROM coach_invitation i
+        JOIN sys_user u ON u.id = i.coach_id WHERE i.coach_id = #{coachId}
+        ORDER BY i.id DESC LIMIT 50
+    </select>
+    <select id="pendingInvitation" resultType="int">
+        SELECT COUNT(*) FROM coach_invitation
+        WHERE coach_id = #{coachId} AND student_id = #{studentId}
+          AND status = 'PENDING' AND expires_at &gt; NOW(6)
+    </select>
+    <update id="changeInvitation">
+        UPDATE coach_invitation SET status = #{status} WHERE id = #{id} AND status = 'PENDING'
+    </update>
+    <insert id="insertRelation" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO coach_student_relation(coach_id, student_id, status, diet_access, body_metrics_access)
+        VALUES (#{coachId}, #{studentId}, #{status}, #{dietAccess}, #{bodyMetricsAccess})
+    </insert>
+    <select id="activeRelation" resultType="org.examplexxx.trainlog.entity.CoachRelation">
+        SELECT * FROM coach_student_relation WHERE coach_id = #{coachId} AND student_id = #{studentId}
+        AND status = 'ACTIVE' ORDER BY id DESC LIMIT 1
+    </select>
+    <select id="activeStudentRelation" resultType="org.examplexxx.trainlog.entity.CoachRelation">
+        SELECT * FROM coach_student_relation WHERE student_id = #{studentId} AND status = 'ACTIVE' LIMIT 1
+    </select>
+    <select id="relationById" resultType="org.examplexxx.trainlog.entity.CoachRelation">
+        SELECT * FROM coach_student_relation WHERE id = #{id}
+    </select>
+    <update id="endRelation">
+        UPDATE coach_student_relation SET status = 'ENDED', ended_at = NOW(6)
+        WHERE id = #{id} AND student_id = #{studentId} AND status = 'ACTIVE'
+    </update>
+    <update id="endAllForCoach">
+        UPDATE coach_student_relation SET status = 'ENDED', ended_at = NOW(6)
+        WHERE coach_id = #{coachId} AND status = 'ACTIVE'
+    </update>
+    <update id="rejectPendingForCoach">
+        UPDATE coach_invitation SET status = 'REJECTED'
+        WHERE coach_id = #{coachId} AND status = 'PENDING'
+    </update>
+    <update id="updatePermissions">
+        UPDATE coach_student_relation SET diet_access = #{diet}, body_metrics_access = #{body}
+        WHERE id = #{id} AND student_id = #{studentId} AND status = 'ACTIVE'
+    </update>
+    <insert id="insertProgram" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO training_program(user_id, created_by, source, coach_relation_id, name, description, goal,
+                                     active, created_at, updated_at)
+        VALUES (#{userId}, #{createdBy}, #{source}, #{coachRelationId}, #{name}, #{description}, #{goal},
+                FALSE, #{createdAt}, #{updatedAt})
+    </insert>
+    <select id="coachProgram" resultType="org.examplexxx.trainlog.entity.TrainingProgram">
+        SELECT * FROM training_program WHERE id = #{id} AND user_id = #{studentId}
+        AND created_by = #{coachId} AND source = 'COACH'
+    </select>
+    <select id="editableProgramForUpdate" resultType="org.examplexxx.trainlog.entity.TrainingProgram">
+        SELECT p.* FROM training_program p
+        JOIN coach_student_relation rel ON rel.id = #{relationId} AND rel.student_id = p.user_id
+            AND rel.coach_id = #{coachId} AND rel.status = 'ACTIVE'
+        WHERE p.id = #{id} AND p.user_id = #{studentId}
+        AND (p.source = 'SELF' OR (p.source = 'COACH' AND p.created_by = #{coachId} AND p.coach_relation_id = #{relationId}))
+        FOR UPDATE
+    </select>
+    <update id="updateProgram">
+        UPDATE training_program SET name = #{name}, description = #{description}, goal = #{goal}, updated_at = #{updatedAt}, version = version + 1
+        WHERE id = #{id} AND user_id = #{userId} AND version = #{version}
+    </update>
+    <insert id="insertTask" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO weekly_training_task(student_id, program_id, program_item_id, coach_relation_id, created_by,
+              week_start, scheduled_date, category, type, target_duration, target_distance, note)
+        VALUES (#{studentId}, #{programId}, #{programItemId}, #{coachRelationId}, #{createdBy},
+                #{weekStart}, #{scheduledDate}, #{category}, #{type}, #{targetDuration}, #{targetDistance}, #{note})
+    </insert>
+    <sql id="taskColumns">
+        t.id, t.student_id, t.program_id, t.program_item_id, t.coach_relation_id, t.created_by,
+        t.week_start, t.scheduled_date, t.category, t.type, t.target_duration, t.target_distance, t.note,
+        p.name AS program_name, c.record_id, r.training_date, r.duration_minutes AS actual_duration,
+        r.distance_km AS actual_distance
+    </sql>
+    <select id="taskById" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
+        SELECT <include refid="taskColumns"/> FROM weekly_training_task t
+        LEFT JOIN training_program p ON p.id = t.program_id
+        LEFT JOIN weekly_task_completion c ON c.task_id = t.id
+        LEFT JOIN training_record r ON r.id = c.record_id WHERE t.id = #{id}
+    </select>
+    <select id="taskForUpdate" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
+        SELECT <include refid="taskColumns"/> FROM weekly_training_task t
+        LEFT JOIN training_program p ON p.id = t.program_id
+        LEFT JOIN weekly_task_completion c ON c.task_id = t.id
+        LEFT JOIN training_record r ON r.id = c.record_id WHERE t.id = #{id} FOR UPDATE
+    </select>
+    <select id="weekTasks" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
+        SELECT <include refid="taskColumns"/> FROM weekly_training_task t
+        LEFT JOIN training_program p ON p.id = t.program_id
+        LEFT JOIN weekly_task_completion c ON c.task_id = t.id
+        LEFT JOIN training_record r ON r.id = c.record_id
+        WHERE t.student_id = #{studentId} AND t.week_start = #{weekStart}
+        ORDER BY t.scheduled_date, t.id
+    </select>
+    <select id="programWeekForUpdate" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
+        SELECT <include refid="taskColumns"/> FROM weekly_training_task t
+        LEFT JOIN training_program p ON p.id = t.program_id
+        LEFT JOIN weekly_task_completion c ON c.task_id = t.id
+        LEFT JOIN training_record r ON r.id = c.record_id
+        WHERE t.student_id = #{studentId} AND t.program_id = #{programId} AND t.week_start = #{weekStart}
+        ORDER BY t.id FOR UPDATE
+    </select>
+    <!-- 完整替换未完成任务字段，null 表示教练主动取消对应目标。 -->
+    <update id="updatePendingTask">
+        UPDATE weekly_training_task SET scheduled_date = #{scheduledDate}, category = #{category}, type = #{type},
+            target_duration = #{targetDuration}, target_distance = #{targetDistance}, note = #{note}
+        WHERE id = #{id} AND student_id = #{studentId} AND program_id = #{programId} AND week_start = #{weekStart}
+          AND coach_relation_id = #{coachRelationId}
+          AND NOT EXISTS (SELECT 1 FROM weekly_task_completion c WHERE c.task_id = weekly_training_task.id)
+    </update>
+    <update id="syncPendingPersonalTasks">
+        UPDATE weekly_training_task SET category = #{item.category}, type = #{item.type}, note = #{item.note}
+        WHERE program_item_id = #{item.id} AND week_start &gt;= #{from} AND coach_relation_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM weekly_task_completion c WHERE c.task_id = weekly_training_task.id)
+    </update>
+    <delete id="deletePendingByItemFrom">
+        DELETE FROM weekly_training_task WHERE program_item_id = #{itemId} AND week_start &gt;= #{from}
+          AND NOT EXISTS (SELECT 1 FROM weekly_task_completion c WHERE c.task_id = weekly_training_task.id)
+    </delete>
+    <select id="rangeTasks" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
+        SELECT <include refid="taskColumns"/> FROM weekly_training_task t
+        LEFT JOIN training_program p ON p.id = t.program_id
+        LEFT JOIN weekly_task_completion c ON c.task_id = t.id
+        LEFT JOIN training_record r ON r.id = c.record_id
+        WHERE t.student_id = #{studentId} AND t.week_start BETWEEN #{from} AND #{to}
+        ORDER BY t.week_start, t.id
+    </select>
+    <delete id="deleteTask">
+        DELETE FROM weekly_training_task WHERE id = #{id} AND coach_relation_id = #{relationId}
+          AND NOT EXISTS (SELECT 1 FROM weekly_task_completion c WHERE c.task_id = weekly_training_task.id)
+    </delete>
+    <delete id="deletePendingByItem">
+        DELETE FROM weekly_training_task WHERE program_item_id = #{itemId}
+          AND NOT EXISTS (SELECT 1 FROM weekly_task_completion c WHERE c.task_id = weekly_training_task.id)
+    </delete>
+    <delete id="deletePendingByProgram">
+        DELETE FROM weekly_training_task WHERE program_id = #{programId}
+          AND NOT EXISTS (SELECT 1 FROM weekly_task_completion c WHERE c.task_id = weekly_training_task.id)
+    </delete>
+    <delete id="deletePendingByRelation">
+        DELETE FROM weekly_training_task WHERE coach_relation_id = #{relationId}
+          AND NOT EXISTS (SELECT 1 FROM weekly_task_completion c WHERE c.task_id = weekly_training_task.id)
+    </delete>
+    <delete id="deletePendingForCoach">
+        DELETE FROM weekly_training_task WHERE created_by = #{coachId} AND coach_relation_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM weekly_task_completion c WHERE c.task_id = weekly_training_task.id)
+    </delete>
+    <insert id="insertCompletion">
+        INSERT INTO weekly_task_completion(task_id, record_id) VALUES (#{taskId}, #{recordId})
+    </insert>
+    <select id="taskByRecord" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
+        SELECT <include refid="taskColumns"/> FROM weekly_training_task t
+        LEFT JOIN training_program p ON p.id = t.program_id
+        JOIN weekly_task_completion c ON c.task_id = t.id
+        JOIN training_record r ON r.id = c.record_id WHERE c.record_id = #{recordId}
+    </select>
+    <delete id="deleteCompletionByRecord">
+        DELETE FROM weekly_task_completion WHERE record_id = #{recordId}
+    </delete>
+    <select id="students" resultType="org.examplexxx.trainlog.vo.CoachStudentVO">
+        SELECT u.id, u.username, u.nickname, u.avatar_url,
+          (SELECT MAX(r.training_date) FROM training_record r WHERE r.user_id = u.id) AS last_training_date,
+          (SELECT COUNT(*) FROM weekly_training_task t WHERE t.student_id = u.id AND t.week_start = #{weekStart}
+            AND t.coach_relation_id = rel.id) AS planned,
+          (SELECT COUNT(*) FROM weekly_training_task t JOIN weekly_task_completion c ON c.task_id = t.id
+            WHERE t.student_id = u.id AND t.week_start = #{weekStart} AND t.coach_relation_id = rel.id) AS completed
+        FROM coach_student_relation rel JOIN sys_user u ON u.id = rel.student_id
+        WHERE rel.coach_id = #{coachId} AND rel.status = 'ACTIVE' AND u.enabled = 1 ORDER BY u.id
+    </select>
+    <insert id="materializePersonalWeek">
+        INSERT IGNORE INTO weekly_training_task(student_id, program_id, program_item_id, created_by,
+                                                week_start, category, type, note)
+        SELECT p.user_id, p.id, i.id, p.user_id, #{weekStart}, i.category, i.type, i.note
+        FROM training_program p JOIN training_program_item i ON i.program_id = p.id
+        WHERE p.user_id = #{studentId} AND p.active = TRUE AND p.source = 'SELF'
+          AND p.created_at &lt; DATE_ADD(#{weekStart}, INTERVAL 7 DAY)
+          <!-- 计划被调整后，不使用新模板补造修改之前的历史周任务。 -->
+          AND COALESCE(p.updated_at, p.created_at) &lt; DATE_ADD(#{weekStart}, INTERVAL 7 DAY)
+    </insert>
+</mapper>

@@ -55,4 +55,11 @@ public class JwtUtil {
         return claims;
     }
 
+    /**
+     * 取 token 的过期时间（登出时算黑名单 TTL 用）。
+     */
+    public static Date getExpiration(String secretKey, String token) {
+        return parseJWT(secretKey, token).getExpiration();
+    }
+
 }

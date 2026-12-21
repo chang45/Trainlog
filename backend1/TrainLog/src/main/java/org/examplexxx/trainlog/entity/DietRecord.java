@@ -16,6 +16,9 @@ public class DietRecord {
 
     private Long userId;
 
+    /** 仅自动识别记录持有，用于数据库幂等约束。 */
+    private String recognitionTaskId;
+
     /** BREAKFAST / LUNCH / DINNER */
     private String mealType;
 

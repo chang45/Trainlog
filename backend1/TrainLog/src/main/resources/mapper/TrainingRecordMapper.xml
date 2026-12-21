@@ -5,22 +5,9 @@
     <!-- 1. 分页查询训练记录 -->
     <select id="findPage" resultType="org.examplexxx.trainlog.entity.TrainingRecord">
         SELECT
-        id,
-        user_id,
-        title,
-        category,
-        type,
-        training_date,
-        duration_minutes,
-        distance_km,
-        sets,
-        reps,
-        weight_kg,
-        calories,
-        intensity,
-        notes,
-        created_at,
-        updated_at
+        id, user_id, title, category, type, training_date, duration_minutes,
+        distance_km, sets, reps, weight_kg, calories, intensity, notes, created_at, updated_at,
+        (SELECT c.task_id FROM weekly_task_completion c WHERE c.record_id = training_record.id) AS task_id
         FROM training_record
         WHERE user_id = #{userId}
 
@@ -49,6 +36,23 @@
         LIMIT #{q.offset}, #{q.size}
     </select>
 
+    <!-- 1.1 导出用：查时间段内全部记录（不分页） -->
+    <select id="findAll" resultType="org.examplexxx.trainlog.entity.TrainingRecord">
+        SELECT
+        id, user_id, title, category, type, training_date, duration_minutes,
+        distance_km, sets, reps, weight_kg, calories, intensity, notes, created_at, updated_at,
+        (SELECT c.task_id FROM weekly_task_completion c WHERE c.record_id = training_record.id) AS task_id
+        FROM training_record
+        WHERE user_id = #{userId}
+        <if test="from != null">
+            AND training_date &gt;= #{from}
+        </if>
+        <if test="to != null">
+            AND training_date &lt;= #{to}
+        </if>
+        ORDER BY training_date DESC, id DESC
+    </select>
+
     <!-- 2. 查询总条数（配合分页） -->
     <select id="countPage" resultType="long">
         SELECT COUNT(*)
@@ -73,7 +77,7 @@
         </if>
     </select>
 
-    <!-- 3. 统计总概览：总次数、总时长、总距离、总卡路里 -->
+    <!-- 3. 统计总概览：总次数、总时长、总距离、总卡路里（from/to 可选） -->
     <select id="totals" resultType="org.examplexxx.trainlog.vo.TrainingStatsVO">
         SELECT
             COUNT(*)                              AS sessions,
@@ -82,7 +86,8 @@
             COALESCE(SUM(calories), 0)           AS totalCalories
         FROM training_record
         WHERE user_id = #{userId}
-          AND training_date BETWEEN #{from} AND #{to}
+        <if test="from != null">AND training_date &gt;= #{from}</if>
+        <if test="to != null">AND training_date &lt;= #{to}</if>
     </select>
 
     <!-- 4. 按天统计：日期、训练次数、训练时长、消耗热量 -->
@@ -101,7 +106,8 @@
             COALESCE(SUM(calories), 0)           AS calories
         FROM training_record
         WHERE user_id = #{userId}
-          AND training_date BETWEEN #{from} AND #{to}
+        <if test="from != null">AND training_date &gt;= #{from}</if>
+        <if test="to != null">AND training_date &lt;= #{to}</if>
         GROUP BY training_date
         ORDER BY training_date
     </select>
@@ -114,9 +120,60 @@
             COUNT(*)                              AS sessions
         FROM training_record
         WHERE user_id = #{userId}
-          AND training_date BETWEEN #{from} AND #{to}
+        <if test="from != null">AND training_date &gt;= #{from}</if>
+        <if test="to != null">AND training_date &lt;= #{to}</if>
         GROUP BY type
         ORDER BY minutes DESC
+    </select>
+
+    <!-- 6. 新增训练记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO training_record
+            (user_id, title, category, type, training_date, duration_minutes,
+             distance_km, sets, reps, weight_kg, calories, intensity, notes, created_at, updated_at)
+        VALUES
+            (#{userId}, #{title}, #{category}, #{type}, #{trainingDate}, #{durationMinutes},
+             #{distanceKm}, #{sets}, #{reps}, #{weightKg}, #{calories}, #{intensity}, #{notes}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <!-- 7. 按 id + userId 查询（数据隔离） -->
+    <select id="findById" resultType="org.examplexxx.trainlog.entity.TrainingRecord">
+        SELECT * FROM training_record
+        WHERE id = #{id} AND user_id = #{userId}
+    </select>
+
+    <!-- 8. 更新训练记录（空值不更新，避免把已填字段覆盖成 null） -->
+    <update id="update">
+        UPDATE training_record
+        <set>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="category != null and category != ''">category = #{category},</if>
+            <if test="type != null and type != ''">type = #{type},</if>
+            <if test="trainingDate != null">training_date = #{trainingDate},</if>
+            <if test="durationMinutes != null">duration_minutes = #{durationMinutes},</if>
+            <if test="distanceKm != null">distance_km = #{distanceKm},</if>
+            <if test="sets != null">sets = #{sets},</if>
+            <if test="reps != null">reps = #{reps},</if>
+            <if test="weightKg != null">weight_kg = #{weightKg},</if>
+            <if test="calories != null">calories = #{calories},</if>
+            <if test="intensity != null">intensity = #{intensity},</if>
+            <if test="notes != null">notes = #{notes},</if>
+            updated_at = #{updatedAt}
+        </set>
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <!-- 9. 删除训练记录 -->
+    <delete id="delete">
+        DELETE FROM training_record WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+    <!-- 10. 最近的训练日期（降序），用于算连续打卡 -->
+    <select id="recentDates" resultType="java.time.LocalDate">
+        SELECT DISTINCT training_date FROM training_record
+        WHERE user_id = #{userId}
+        ORDER BY training_date DESC
+        LIMIT 400
     </select>
 
 </mapper>

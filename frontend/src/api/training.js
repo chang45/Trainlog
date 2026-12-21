@@ -24,3 +24,11 @@ export function deleteRecord(id) {
 export function fetchStats(days = 30) {
   return http.get('/training/stats', { params: { days } }).then((res) => res.data)
 }
+
+/** 导出训练记录 CSV（返回 Blob） */
+export function exportTraining(from, to) {
+  return http.get('/training/export', {
+    params: { from: from || undefined, to: to || undefined },
+    responseType: 'blob'
+  })
+}

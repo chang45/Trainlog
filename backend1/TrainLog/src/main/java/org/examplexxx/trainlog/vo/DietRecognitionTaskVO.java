@@ -21,8 +21,10 @@ public class DietRecognitionTaskVO {
 
     private String mealType;
 
+    private int attemptCount;
+
     public static DietRecognitionTaskVO from(DietRecognitionTask task) {
         return new DietRecognitionTaskVO(task.getTaskId(), task.getStatus(),
-                task.getRecordId(), task.getErrorMessage(), task.getMealType());
+                task.getRecordId(), task.getErrorMessage(), task.getMealType(), task.getAttemptCount());
     }
 }

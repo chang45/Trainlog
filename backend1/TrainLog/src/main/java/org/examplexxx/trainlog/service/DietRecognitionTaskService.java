@@ -1,34 +1,24 @@
 package org.examplexxx.trainlog.service;
 
-import lombok.Data;
-import org.examplexxx.trainlog.context.BaseContext;
+import org.examplexxx.trainlog.dto.DietRecognitionMessageDTO;
 import org.examplexxx.trainlog.entity.DietRecognitionTask;
-import org.examplexxx.trainlog.exception.BizException;
-import org.examplexxx.trainlog.mapper.DietRecognitionTaskMapper;
+import org.examplexxx.trainlog.enums.ErrorCode;
+import org.examplexxx.trainlog.result.PageResult;
 import org.examplexxx.trainlog.vo.DietRecognitionTaskVO;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
+import org.examplexxx.trainlog.vo.DietRecognitionVO;
+import org.examplexxx.trainlog.vo.RecognitionFailureVO;
+import org.examplexxx.trainlog.vo.RecognitionQueueVO;
 
-/**
- * 查询图片识别任务状态，供前端轮询。
- */
-@Data
-@Service
-public class DietRecognitionTaskService {
+public interface DietRecognitionTaskService {
+    DietRecognitionTaskVO get(String taskId);
+    String enqueue(DietRecognitionTask task, String source);
+    void complete(String taskId, String deliveryId, DietRecognitionVO result);
+    boolean fail(String deliveryId, String expectedStatus, ErrorCode reason, boolean expiredOnly);
+    void adoptLegacy(DietRecognitionMessageDTO message, boolean fromDlq);
+    PageResult<RecognitionFailureVO> failures(int page);
+    RecognitionQueueVO queueOverview();
 
-    @Autowired
-    private DietRecognitionTaskMapper taskMapper;
-
-
-    public DietRecognitionTaskVO get(String taskId) {
-        Long userId = BaseContext.getCurrentId();
-        if (userId == null) {
-            throw new BizException(401, "请先登录");
-        }
-        DietRecognitionTask task = taskMapper.findByTaskId(taskId);
-        if (task == null || !userId.equals(task.getUserId())) {
-            throw new BizException(404, "识别任务不存在");
-        }
-        return DietRecognitionTaskVO.from(task);
-    }
+    /** 管理员：识别成功任务列表 */
+    PageResult<RecognitionFailureVO> successes(int page);
+    void replay(String taskId, int manualRetries);
 }

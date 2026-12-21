@@ -11,6 +11,8 @@ import java.time.LocalDate;
  */
 @Data
 public class TrainingRecordDTO {
+    /** 可选：本次训练完成的唯一周任务；传 null 表示不计入任务。 */
+    private Long taskId;
 
     /** 训练项目，例如：卧推、5 公里慢跑 */
     private String title;

@@ -1,6 +1,7 @@
 package org.examplexxx.trainlog.result;
 
 import lombok.Data;
+import org.examplexxx.trainlog.enums.ErrorCode;
 
 
 /**
@@ -29,6 +30,15 @@ public class Result<T> {
 
     public static <T> Result<T> error(int code, String message) {
         return new Result<>(code, message, null);
+    }
+
+    public static <T> Result<T> error(ErrorCode errorCode) {
+        return new Result<>(errorCode.getCode(), errorCode.getMessage(), null);
+    }
+
+    public static <T> Result<T> error(ErrorCode errorCode, Object... args) {
+        return new Result<>(errorCode.getCode(),
+                java.text.MessageFormat.format(errorCode.getMessage(), args), null);
     }
 
 }
