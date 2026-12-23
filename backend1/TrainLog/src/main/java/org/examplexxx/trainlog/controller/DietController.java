@@ -1,5 +1,9 @@
 package org.examplexxx.trainlog.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.examplexxx.trainlog.constant.ResponseMessageConstant;
 import org.examplexxx.trainlog.constant.RedisKeyConstant;
 import org.examplexxx.trainlog.constant.RecognitionConstant;
@@ -41,6 +45,8 @@ import java.util.UUID;
 /**
  * 每日饮食：记录 + 图片识别。
  */
+@Tag(name = "饮食记录与图片识别")
+@SecurityRequirement(name = "loginToken")
 @RestController
 @RequestMapping("/api/diet")
 public class DietController {
@@ -64,8 +70,10 @@ public class DietController {
 
 
 
+    @Operation(summary = "查询某日饮食记录", description = "按用餐日期查看当前用户的饮食记录，未指定日期时查询今天。")
     @GetMapping("/records")
-    public Result<List<DietRecordVO>> list(@RequestParam(required = false) String date) {
+    public Result<List<DietRecordVO>> list(
+            @Parameter(description = "用餐日期，格式 yyyy-MM-dd") @RequestParam(required = false) String date) {
         LocalDate day;
         try {
             day = StringUtils.hasText(date) ? LocalDate.parse(date) : LocalDate.now();
@@ -75,22 +83,29 @@ public class DietController {
         return Result.success(dietService.list(day));
     }
 
+    @Operation(summary = "新增饮食记录", description = "记录用餐日期、餐次、食物名称、热量和营养成分。")
     @PostMapping("/records")
     public Result<DietRecordVO> create(@RequestBody DietRecordDTO dto) {
         return Result.success(ResponseMessageConstant.DIET_SAVED, dietService.create(dto));
     }
 
+    @Operation(summary = "修改饮食记录", description = "按记录编号更正食物、用餐时间及营养数据。")
     @PutMapping("/records/{id}")
-    public Result<DietRecordVO> update(@PathVariable Long id, @RequestBody DietRecordDTO dto) {
+    public Result<DietRecordVO> update(
+            @Parameter(description = "饮食记录编号") @PathVariable Long id,
+            @RequestBody DietRecordDTO dto) {
         return Result.success(ResponseMessageConstant.DIET_UPDATED, dietService.update(id, dto));
     }
 
+    @Operation(summary = "删除饮食记录", description = "按记录编号删除当前用户的一条饮食记录。")
     @DeleteMapping("/records/{id}")
-    public Result<Void> delete(@PathVariable Long id) {
+    public Result<Void> delete(
+            @Parameter(description = "饮食记录编号") @PathVariable Long id) {
         dietService.delete(id);
         return Result.success(null);
     }
 
+    @Operation(summary = "同步识别餐食图片", description = "提交图片地址或 Base64 图片，等待并返回食物名称、热量和营养素估算。")
     @PostMapping("/recognize")
     public Result<DietRecognitionVO> recognize(@RequestBody DietRecognitionDTO dto) {
         Long userId = BaseContext.getCurrentId();
@@ -104,6 +119,7 @@ public class DietController {
     /**
      * 异步识别：先返回 taskId，前端轮询 /api/diet/tasks/{taskId}。
      */
+    @Operation(summary = "提交异步餐食识别任务", description = "提交后返回任务编号，用该编号查询处理进度。重复提交同一请求时沿用 requestId。")
     @PostMapping("/recognize/async")
     public Result<String> recognizeAsync(@RequestBody DietRecognitionDTO dto) {
         return Result.success(ResponseMessageConstant.RECOGNITION_SUBMITTED, recognitionProducer.submit(dto));
@@ -113,9 +129,10 @@ public class DietController {
      * 上传饮食图片到 OSS：按餐次和日期分目录
      * diet/{breakfast|lunch|dinner}/{yyyy-MM-dd}/{uuid}.{ext}
      */
+    @Operation(summary = "上传待识别的餐食图片", description = "按餐次上传图片至 OSS，获得图片地址后再调用识别接口。单张不超过 5 MB。")
     @PostMapping("/upload")
     public Result<String> uploadImage(@RequestParam("file") MultipartFile file,
-                                      @RequestParam("mealType") String mealType) {
+                                      @Parameter(description = "餐次，如 BREAKFAST") @RequestParam("mealType") String mealType) {
         if (file == null || file.isEmpty()) {
             throw new BizException(ErrorCode.DIET_IMAGE_REQUIRED);
         }
@@ -142,8 +159,10 @@ public class DietController {
         }
     }
 
+    @Operation(summary = "查询餐食识别进度和结果", description = "按任务编号查看识别状态，判断是否完成或失败。")
     @GetMapping("/tasks/{taskId}")
-    public Result<DietRecognitionTaskVO> task(@PathVariable String taskId) {
+    public Result<DietRecognitionTaskVO> task(
+            @Parameter(description = "饮食识别任务编号") @PathVariable String taskId) {
         return Result.success(taskService.get(taskId));
     }
 }

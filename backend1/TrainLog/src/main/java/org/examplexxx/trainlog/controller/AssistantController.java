@@ -1,5 +1,9 @@
 package org.examplexxx.trainlog.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.examplexxx.trainlog.constant.RedisKeyConstant;
 import org.examplexxx.trainlog.context.BaseContext;
 import org.examplexxx.trainlog.dto.AssistantChatDTO;
@@ -29,6 +33,8 @@ import java.util.List;
 /**
  * 健身 AI 小助手接口。
  */
+@Tag(name = "AI 健身助手")
+@SecurityRequirement(name = "loginToken")
 @RestController
 @RequestMapping("/api/assistant")
 public class AssistantController {
@@ -50,6 +56,7 @@ public class AssistantController {
      *
      * <p>前端拿 messageId 订阅流式消息，直到 status 变成 DONE / FAILED。
      */
+    @Operation(summary = "向健身助手提问", description = "异步生成回答，先返回助手消息编号。用该编号订阅流式回复或查询生成状态。")
     @PostMapping("/chat")
     public Result<AssistantChatResultVO> chat(@RequestBody AssistantChatDTO dto) {
         checkAiRateLimit();
@@ -71,13 +78,17 @@ public class AssistantController {
     }
 
     /** 查单条消息（轮询生成结果） */
+    @Operation(summary = "查询单条助手回复", description = "按消息编号获取当前内容及生成状态，适用于断线后恢复对话。")
     @GetMapping("/message/{id}")
-    public Result<AssistantMessageVO> message(@PathVariable Long id) {
+    public Result<AssistantMessageVO> message(
+            @Parameter(description = "助手消息编号") @PathVariable Long id) {
         return Result.success(assistantService.getMessage(id));
     }
 
+    @Operation(summary = "订阅助手流式回复", description = "通过 SSE 持续接收指定消息的内容快照，直到生成完成或失败。")
     @GetMapping(value = "/stream/{id}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream(@PathVariable Long id, HttpServletResponse response) {
+    public SseEmitter stream(
+            @Parameter(description = "助手消息编号") @PathVariable Long id, HttpServletResponse response) {
         SseEmitter emitter = assistantService.streamMessage(id);
         response.setHeader("Cache-Control", "no-cache, no-transform");
         response.setHeader("X-Accel-Buffering", "no");
@@ -85,12 +96,15 @@ public class AssistantController {
     }
 
     /** 最近对话（正序） */
+    @Operation(summary = "查询最近的助手对话", description = "按时间从早到晚返回最近的对话，默认读取 20 条。")
     @GetMapping("/history")
-    public Result<List<AssistantMessageVO>> history(@RequestParam(defaultValue = "20") int limit) {
+    public Result<List<AssistantMessageVO>> history(
+            @Parameter(description = "读取最近的消息条数") @RequestParam(defaultValue = "20") int limit) {
         return Result.success(assistantService.history(limit));
     }
 
     /** 清空对话 */
+    @Operation(summary = "清空我的助手对话", description = "清除当前用户与健身助手的对话历史，请确认后操作。")
     @DeleteMapping("/history")
     public Result<Void> clear() {
         assistantService.clear();
@@ -98,6 +112,7 @@ public class AssistantController {
     }
 
     /** 数据概览（欢迎页卡片） */
+    @Operation(summary = "查询助手首页数据概览", description = "汇总当前用户的健身数据，供助手欢迎页展示。")
     @GetMapping("/overview")
     public Result<AssistantOverviewVO> overview() {
         return Result.success(assistantService.overview());

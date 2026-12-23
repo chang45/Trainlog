@@ -1,5 +1,6 @@
 package org.examplexxx.trainlog.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -8,5 +9,6 @@ import lombok.Data;
 @Data
 public class AssistantChatDTO {
 
+    @Schema(description = "向健身助手提出的问题")
     private String message;
 }

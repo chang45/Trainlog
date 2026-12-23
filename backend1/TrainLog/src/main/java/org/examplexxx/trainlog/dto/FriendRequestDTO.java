@@ -1,5 +1,6 @@
 package org.examplexxx.trainlog.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -9,5 +10,6 @@ import lombok.Data;
 public class FriendRequestDTO {
 
     /** 要添加的用户 ID */
+    @Schema(description = "对方的用户编号")
     private Long friendId;
 }

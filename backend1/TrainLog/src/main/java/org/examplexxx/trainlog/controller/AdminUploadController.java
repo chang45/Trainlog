@@ -1,5 +1,8 @@
 package org.examplexxx.trainlog.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.examplexxx.trainlog.constant.UserRoleConstant;
 import org.examplexxx.trainlog.context.BaseContext;
 import org.examplexxx.trainlog.enums.ErrorCode;
@@ -17,6 +20,8 @@ import java.util.Set;
 /**
  * 管理员：视频上传（教学视频，上传到 OSS）。
  */
+@Tag(name = "管理员 · 教学视频上传")
+@SecurityRequirement(name = "loginToken")
 @RestController
 @RequestMapping("/api/admin/upload")
 public class AdminUploadController {
@@ -37,6 +42,7 @@ public class AdminUploadController {
         this.media = media;
     }
 
+    @Operation(summary = "上传动作教学视频", description = "仅管理员可操作。以表单文件上传视频，文件上限 100 MB。将返回的地址用于动作视频配置。")
     @PostMapping("/video")
     public Result<String> uploadVideo(MultipartFile file) {
         if (!UserRoleConstant.ADMIN.equalsIgnoreCase(BaseContext.getRole())) {

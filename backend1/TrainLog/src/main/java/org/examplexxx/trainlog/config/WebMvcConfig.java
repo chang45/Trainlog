@@ -1,8 +1,11 @@
 package org.examplexxx.trainlog.config;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.examplexxx.trainlog.interceptor.JwtTokenAdminInterceptor;
+import org.examplexxx.trainlog.properties.JwtProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -52,11 +55,16 @@ public class WebMvcConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public OpenAPI openAPI() {
+    public OpenAPI openAPI(JwtProperties jwtProperties) {
         return new OpenAPI()
+                .components(new Components().addSecuritySchemes("loginToken", new SecurityScheme()
+                        .type(SecurityScheme.Type.APIKEY)
+                        .in(SecurityScheme.In.HEADER)
+                        .name(jwtProperties.getAdminTokenName())
+                        .description("填写登录或注册返回的 token 原文，无需添加 Bearer 前缀。")))
                 .info(new Info()
-                        .title("trainLog项目接口文档")
+                        .title("TrainLog 健身记录与教练协作平台接口文档")
                         .version("2.0")
-                        .description("trainLog项目接口文档"));
+                        .description("先获取图形验证码并登录，再点击 Authorize 填入 token。带锁的接口需要登录，管理员及教练操作还会校验角色或绑定关系。"));
     }
 }

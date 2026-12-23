@@ -127,6 +127,14 @@
             <groupId>com.volcengine</groupId>
             <artifactId>volcengine-java-sdk-ark-runtime</artifactId>
             <version>2.0.36</version>
+            <exclusions>
+                <!-- 方舟 SDK 带入的旧 Swagger 注解与 springdoc 的 Jakarta 注解类同名，
+                     仅保留 springdoc 管理的版本，避免文档生成时出现 NoSuchMethodError。 -->
+                <exclusion>
+                    <groupId>io.swagger.core.v3</groupId>
+                    <artifactId>swagger-annotations</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- json 序列化：Spring Boot 4 的 Jackson 自动配置（提供 ObjectMapper Bean，并让 spring.jackson.* 生效） -->
         <dependency>

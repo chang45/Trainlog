@@ -1,5 +1,6 @@
 package org.examplexxx.trainlog.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -11,21 +12,27 @@ import java.time.LocalDate;
 public class TrainingRecordQueryDTO {
 
     /** 页码，从 1 开始 */
+    @Schema(description = "页码，从 1 开始")
     private Integer page = 1;
 
     /** 每页条数 */
+    @Schema(description = "每页记录数，最大 100")
     private Integer size = 10;
 
     /** 关键词，匹配训练项目或备注 */
+    @Schema(description = "按训练项目或备注搜索")
     private String keyword;
 
     /** 具体项目筛选：CHEST/SHOULDER/.../RUNNING */
+    @Schema(description = "训练项目代码，如 RUNNING")
     private String type;
 
     /** 开始日期（含） */
+    @Schema(description = "起始日期，含当天")
     private LocalDate from;
 
     /** 结束日期（含） */
+    @Schema(description = "结束日期，含当天")
     private LocalDate to;
 
     public int normalizedPage() {

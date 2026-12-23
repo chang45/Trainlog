@@ -1,6 +1,7 @@
 package org.examplexxx.trainlog.controller;
 
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.examplexxx.trainlog.enums.ErrorCode;
@@ -17,7 +18,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-@Tag(name = "公共接口")
+@Tag(name = "通用图片上传")
+@SecurityRequirement(name = "loginToken")
 @RestController
 @RequestMapping({"/admin/common", "/api/common"})
 @Slf4j
@@ -39,6 +41,7 @@ public class CommonController {
         this.aliOssUtil = aliOssUtil;
     }
 
+    @Operation(summary = "上传图片到阿里云 OSS", description = "通过 file 字段提交图片，单张不超过 5 MB。返回可用于设置头像等场景的图片地址。")
     @PostMapping("/upload")
     public Result<String> upload(MultipartFile file) {
         if (file == null || file.isEmpty()) {
