@@ -35,6 +35,7 @@ public enum ErrorCode {
     LOGIN_FAILED(401, "用户名或密码错误"),
     ACCOUNT_DISABLED(403, "该账号已被禁用"),
     FORBIDDEN(403, "没有操作权限"),
+    ADMIN_SELF_OPERATION(400, "不能修改自己的账号权限或启用状态"),
     COACH_RELATION_REQUIRED(403, "教练关系不存在或授权已取消"),
     COACH_INVITATION_INVALID(409, "邀请已处理或已过期"),
     COACH_ALREADY_BOUND(409, "学员已绑定教练"),

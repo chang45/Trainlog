@@ -18,7 +18,7 @@ import CoachView from '../views/CoachView.vue'
 import CoachStudentView from '../views/CoachStudentView.vue'
 import CoachInvitationsView from '../views/CoachInvitationsView.vue'
 import { fetchMe } from '../api/auth'
-import { clearToken, getUser, TOKEN_KEY } from '../api/http'
+import { clearToken, getUser, saveUser, TOKEN_KEY } from '../api/http'
 
 let verifiedToken = null
 
@@ -30,7 +30,9 @@ async function hasValidSession() {
   }
   if (token === verifiedToken) return true
   try {
-    await fetchMe()
+    const me = await fetchMe()
+    if (localStorage.getItem(TOKEN_KEY) !== token) return false
+    saveUser(me)
     verifiedToken = token
     return true
   } catch {

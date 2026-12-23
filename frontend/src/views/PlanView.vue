@@ -11,6 +11,7 @@ import {
 } from '../api/plan'
 import { fetchRecords } from '../api/training'
 import { formatLoad } from '../utils/format'
+import { mergeWeekItems } from '../utils/planMatches'
 import { addDays, isoDate, mondayOf } from '../utils/date'
 import { fetchMyWeekTasks, fetchMyYearTasks } from '../api/coach'
 import { categoryOf, typeLabel } from '../utils/trainingTypes'
@@ -37,9 +38,14 @@ const editingItem = ref(null)
 const selected = computed(() => programs.value.find((program) => program.id === selectedId.value) || null)
 const selectedCoachPlan = computed(() => selected.value?.source === 'COACH')
 const snapshotMode = computed(() => selectedCoachPlan.value || weekOffset.value < 0)
-const selectedItems = computed(() => snapshotMode.value
-  ? weekTasks.value.filter(task => task.programId === selectedId.value)
-  : selected.value?.items || [])
+// 当前个人计划与教练安排共享一份周任务清单，其他个人模板仍可单独查看。
+function includesTask(task) {
+  return task.programId === selectedId.value || (mergeCoachTasks.value && Boolean(task.coachRelationId))
+}
+const mergeCoachTasks = computed(() => Boolean(selected.value?.active || selectedCoachPlan.value))
+const selectedItems = computed(() => mergeWeekItems(
+  selected.value, weekTasks.value.filter(includesTask), snapshotMode.value
+))
 const visiblePrograms = computed(() => mode.value === 'year' ? programs.value : programs.value.filter(program =>
   program.source !== 'COACH' || program.id === selectedId.value || weekTasks.value.some(task => task.programId === program.id)))
 
@@ -65,26 +71,26 @@ const weekRangeLabel = computed(
 const weekMatches = computed(() => {
   const matches = new Map()
   for (const task of weekTasks.value) {
-    if (task.programId !== selectedId.value || !task.recordId) continue
-    const itemId = snapshotMode.value ? task.id : task.programItemId
-    if (!itemId) continue
+    if (!includesTask(task) || !task.recordId) continue
+    const item = selectedItems.value.find(item => item.weeklyTask ? item.id === task.id :
+      task.programId === selectedId.value && task.programItemId === item.id)
     const record = weekRecords.value.find(record => record.id === task.recordId)
-    if (record) matches.set(itemId, record)
+    if (item && record) matches.set(item.taskKey, record)
   }
   return matches
 })
 
 function matchedWeekRecord(item) {
-  return weekMatches.value.get(item.id)
+  return weekMatches.value.get(item.taskKey)
 }
 
 function isDone(item) {
-  return snapshotMode.value ? Boolean(item.recordId) : weekMatches.value.has(item.id)
+  return Boolean(item.recordId)
 }
 
 function itemStatus(item) {
   if (isDone(item)) return '已完成'
-  return snapshotMode.value && item.status === 'MISSED' ? '未完成' : '待完成'
+  return item.status === 'MISSED' ? '未完成' : '待完成'
 }
 
 function badgeText(item) {
@@ -141,7 +147,7 @@ const yearWeeks = computed(() => {
 })
 
 function doneInRange(items, records, start, end) {
-  return yearTasks.value.filter(task => task.weekStart === start && task.programId === selectedId.value && task.recordId).length
+  return yearTasks.value.filter(task => task.weekStart === start && includesTask(task) && task.recordId).length
 }
 
 const yearStats = computed(() => {
@@ -158,11 +164,11 @@ const yearStats = computed(() => {
   for (const week of yearWeeks.value) {
     const count = doneInRange(items, yearRecords.value, week.start, week.end)
     done += count
-    const scheduled = yearTasks.value.filter(task => task.weekStart === week.start && task.programId === selectedId.value).length
+    const scheduled = yearTasks.value.filter(task => task.weekStart === week.start && includesTask(task)).length
     if (scheduled > 0 && count === scheduled) fullWeeks += 1
   }
   const lastWeek = yearWeeks.value.at(-1)?.start
-  const planned = yearTasks.value.filter(task => task.programId === selectedId.value && task.weekStart <= lastWeek).length
+  const planned = yearTasks.value.filter(task => includesTask(task) && task.weekStart <= lastWeek).length
   return {
     sessions,
     done,
@@ -178,7 +184,7 @@ const recentWeeks = computed(() =>
     .reverse()
     .map((week) => {
       const count = doneInRange(selectedItems.value, yearRecords.value, week.start, week.end)
-      const scheduled = yearTasks.value.filter(task => task.weekStart === week.start && task.programId === selectedId.value).length
+      const scheduled = yearTasks.value.filter(task => task.weekStart === week.start && includesTask(task)).length
       return {
         ...week,
         done: count,
@@ -382,11 +388,11 @@ onMounted(loadPrograms)
       </div>
     </header>
 
-    <section v-if="mode === 'week' && !recordsLoading && coachWeekTasks.length" class="coach-week-strip" aria-label="教练安排">
+    <section v-if="mode === 'week' && !mergeCoachTasks && !recordsLoading && coachWeekTasks.length" class="coach-week-strip" aria-label="教练安排">
       <div class="coach-week-intro">
         <span class="coach-week-symbol" aria-hidden="true">C</span>
         <div><span class="coach-week-eyebrow">{{ weekRangeLabel }}</span><h2>{{ weekOffset === 0 ? '本周' : '该周' }}教练安排</h2>
-          <p>已完成 {{ coachWeekTasks.filter(item => item.status === 'DONE').length }} / {{ coachWeekTasks.length }} 项 · 记录训练时选择对应任务</p></div>
+          <p>已完成 {{ coachWeekTasks.filter(item => item.status === 'DONE').length }} / {{ coachWeekTasks.length }} 项 · 记录训练后自动匹配</p></div>
       </div>
       <div class="coach-week-tasks">
         <button v-for="task in coachWeekTasks" :key="task.id" class="coach-week-task" type="button" :disabled="!task.programId || !programs.some(program => program.id === task.programId)" @click="selectProgram(task.programId)">
@@ -525,27 +531,27 @@ onMounted(loadPrograms)
           </div>
 
           <div v-else class="plan-item-grid">
-            <article v-for="item in selectedItems" :key="item.id" class="plan-item-card"
+            <article v-for="item in selectedItems" :key="item.taskKey" class="plan-item-card"
                  :class="{ done: isDone(item) }">
               <div class="plan-item-top">
                 <span class="fitness-icon plan-item-icon" :class="planIcon(item)" aria-hidden="true"></span>
                 <div class="plan-item-heading">
                   <h3>{{ badgeText(item) }}</h3>
-                  <span v-if="selectedCoachPlan" class="plan-item-goal">{{ item.scheduledDate || '本周内' }}</span>
+                  <span v-if="item.coachRelationId" class="plan-item-goal">教练安排 · {{ item.scheduledDate || '本周内' }}</span>
                   <span v-else-if="item.goal" class="plan-item-goal">{{ goalLabel(item.goal) }}</span>
                 </div>
-                <div v-if="!snapshotMode" class="plan-item-actions">
+                <div v-if="!snapshotMode && !item.weeklyTask" class="plan-item-actions">
                   <button type="button" :aria-label="`编辑${badgeText(item)}`" title="编辑计划项" @click="openEditItem(item)"><AppIcon name="edit" :size="17" /></button>
                   <button type="button" :aria-label="`删除${badgeText(item)}`" title="删除计划项" @click="onDeleteItem(item)"><AppIcon name="trash" :size="17" /></button>
                 </div>
               </div>
-              <div v-if="selectedCoachPlan && (item.targetDuration != null || item.targetDistance != null)" class="plan-item-targets">
+              <div v-if="item.weeklyTask && (item.targetDuration != null || item.targetDistance != null)" class="plan-item-targets">
                 <span v-if="item.targetDuration != null"><AppIcon name="clock" :size="14" /> {{ item.targetDuration }} 分钟</span>
                 <span v-if="item.targetDistance != null"><AppIcon name="route" :size="14" /> {{ item.targetDistance }} 公里</span>
               </div>
               <p v-if="planNote(item)" class="plan-item-note">{{ planNote(item) }}</p>
               <div class="plan-item-footer">
-                <span class="plan-state" :class="{ ok: isDone(item), missed: snapshotMode && item.status === 'MISSED' }">
+                <span class="plan-state" :class="{ ok: isDone(item), missed: item.status === 'MISSED' }">
                   <AppIcon :name="isDone(item) ? 'check-circle' : 'clock'" :size="13" />
                   {{ itemStatus(item) }}
                 </span>

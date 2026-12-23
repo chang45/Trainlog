@@ -57,4 +57,11 @@ public class AdminController {
         adminService.setCoachRole(id, enabled);
         return Result.success(null);
     }
+    @Operation(summary = "授予管理员角色", description = "仅管理员可操作。将指定的启用账号升级为管理员，原教练资格及未完成的教练安排随之撤销。")
+    @PutMapping("/users/{id}/admin")
+    public Result<Void> grantAdmin(
+            @Parameter(description = "用户编号") @PathVariable Long id) {
+        adminService.grantAdminRole(id);
+        return Result.success(null);
+    }
 }

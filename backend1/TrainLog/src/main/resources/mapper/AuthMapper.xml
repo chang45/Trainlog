@@ -23,7 +23,7 @@
 
     <!-- 登录成功后更新最后登录时间和累计登录次数（空值不更新） -->
     <select id="lockById" resultType="org.examplexxx.trainlog.entity.SysUser">
-        SELECT id FROM sys_user WHERE id = #{id} FOR UPDATE
+        SELECT id, role, enabled FROM sys_user WHERE id = #{id} FOR UPDATE
     </select>
 
     <update id="updateLoginInfo">

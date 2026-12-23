@@ -105,6 +105,21 @@
         LEFT JOIN weekly_task_completion c ON c.task_id = t.id
         LEFT JOIN training_record r ON r.id = c.record_id WHERE t.id = #{id}
     </select>
+    <!-- 每次训练只抢占一个未完成任务，优先精确项目和当天安排。 -->
+    <select id="nextMatchingTask" resultType="java.lang.Long">
+        SELECT t.id FROM weekly_training_task t
+        LEFT JOIN training_program p ON p.id = t.program_id
+        LEFT JOIN coach_student_relation rel ON rel.id = t.coach_relation_id
+        LEFT JOIN weekly_task_completion c ON c.task_id = t.id
+        WHERE t.student_id = #{studentId} AND t.week_start = #{weekStart}
+          AND t.category = #{category} AND (t.type = #{type} OR t.type IS NULL)
+          AND c.task_id IS NULL
+          AND ((t.coach_relation_id IS NOT NULL AND rel.status = 'ACTIVE')
+            OR (t.coach_relation_id IS NULL AND (p.active = TRUE OR t.week_start &lt; #{currentWeek})))
+        ORDER BY (t.type IS NULL), CASE WHEN t.scheduled_date = #{date} THEN 0 ELSE 1 END,
+                 (t.coach_relation_id IS NOT NULL), t.scheduled_date, t.id
+        LIMIT 1 FOR UPDATE
+    </select>
     <select id="taskForUpdate" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
         SELECT <include refid="taskColumns"/> FROM weekly_training_task t
         LEFT JOIN training_program p ON p.id = t.program_id

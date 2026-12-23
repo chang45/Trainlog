@@ -83,13 +83,15 @@ class CoachMapperIntegrationTests {
             BaseContext.setCurrentId(student.getId());
             BaseContext.setRole("USER");
             TrainingRecordDTO record = new TrainingRecordDTO();
-            record.setTaskId(taskId);
             record.setTitle("爬坡训练");
             record.setCategory("CARDIO");
             record.setType("INCLINE");
             record.setTrainingDate(LocalDate.now());
             record.setDurationMinutes(30);
-            Long recordId = recordService.create(record).getId();
+            var savedRecord = recordService.create(record);
+            Long recordId = savedRecord.getId();
+            assertEquals(taskId, savedRecord.getTaskId());
+            assertEquals(taskId, recordService.update(recordId, record).getTaskId());
             assertEquals(recordId, coachService.myWeek(monday).stream()
                     .filter(item -> item.getId().equals(taskId)).findFirst().orElseThrow().getRecordId());
 
@@ -169,9 +171,13 @@ class CoachMapperIntegrationTests {
             BaseContext.setCurrentId(student.getId());
             BaseContext.setRole("USER");
             TrainingRecordDTO record = new TrainingRecordDTO();
-            record.setTaskId(completedTaskId); record.setTitle("爬坡"); record.setCategory("CARDIO"); record.setType("INCLINE");
+            record.setTitle("爬坡"); record.setCategory("CARDIO"); record.setType("INCLINE");
             record.setTrainingDate(LocalDate.now()); record.setDurationMinutes(30);
-            Long completedRecordId = recordService.create(record).getId();
+            var completedRecord = recordService.create(record);
+            Long completedRecordId = completedRecord.getId();
+            assertEquals(completedTaskId, completedRecord.getTaskId());
+            // 同一周没有第二项爬坡任务时，新增记录只保留为训练记录。
+            assertEquals(null, recordService.create(record).getTaskId());
 
             BaseContext.setCurrentId(coach.getId());
             BaseContext.setRole("COACH");

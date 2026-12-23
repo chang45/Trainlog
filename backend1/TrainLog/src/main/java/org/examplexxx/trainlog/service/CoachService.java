@@ -30,6 +30,6 @@ public interface CoachService {
     List<WeeklyTaskVO> studentWeek(Long studentId, LocalDate weekStart);
     List<CoachStudentVO> students(String filter);
     List<TrainingRecordVO> studentRecords(Long studentId, LocalDate from, LocalDate to);
-    void linkRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type);
-    void reconcileRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type);
+    Long linkRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type);
+    Long reconcileRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type);
 }

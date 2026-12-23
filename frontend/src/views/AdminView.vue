@@ -1,9 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { fetchUsers, setUserEnabled, setCoachEnabled, fetchOperationLogMetrics } from '../api/admin'
+import { fetchUsers, setUserEnabled, setCoachEnabled, grantAdminRole, fetchOperationLogMetrics } from '../api/admin'
 import { showToast } from '../utils/toast'
+import { askConfirm } from '../utils/confirm'
+import { getUser } from '../api/http'
 
 const users = ref([])
+const currentUserId = getUser()?.id
+const pending = ref(new Set())
 const keyword = ref('')
 const loading = ref(true)
 
@@ -22,6 +26,8 @@ async function load() {
 }
 
 async function toggle(user) {
+  if (pending.value.has(user.id)) return
+  pending.value.add(user.id)
   const next = user.enabled === 0
   try {
     await setUserEnabled(user.id, next)
@@ -29,16 +35,37 @@ async function toggle(user) {
     showToast(next ? '已启用' : '已禁用')
   } catch (e) {
     showToast(e.message || '操作失败', 'error')
-  }
+  } finally { pending.value.delete(user.id) }
 }
 
 async function toggleCoach(user) {
+  if (pending.value.has(user.id)) return
+  pending.value.add(user.id)
   try {
     const coach = user.role !== 'COACH'
     await setCoachEnabled(user.id, coach)
     user.role = coach ? 'COACH' : 'USER'
     showToast(coach ? '已授予教练资格' : '已撤销教练资格')
   } catch (e) { showToast(e.message, 'error') }
+  finally { pending.value.delete(user.id) }
+}
+
+async function promoteAdmin(user) {
+  if (pending.value.has(user.id) || user.enabled === 0 || user.role === 'ADMIN') return
+  pending.value.add(user.id)
+  try {
+    const confirmed = await askConfirm({
+      title: '授予管理员权限',
+      message: '确认将「' + user.username + '」设为管理员？该账号将获得用户管理等后台权限。' +
+        (user.role === 'COACH' ? ' 原教练关系及未完成的教练安排将解除。' : ''),
+      confirmText: '确认授予'
+    })
+    if (!confirmed) return
+    await grantAdminRole(user.id)
+    user.role = 'ADMIN'
+    showToast('已授予管理员权限')
+  } catch (e) { showToast(e.message || '授予失败', 'error') }
+  finally { pending.value.delete(user.id) }
 }
 
 function fmtTime(value) {
@@ -121,12 +148,15 @@ onBeforeUnmount(() => clearInterval(metricsTimer))
             <td class="mono">{{ fmtTime(user.lastLoginAt) }}</td>
             <td class="actions-cell">
               <div class="admin-actions">
-                <button class="row-action" type="button" @click="toggle(user)">
+                <button class="row-action" type="button" :disabled="user.id === currentUserId || pending.has(user.id)" @click="toggle(user)">
                 {{ user.enabled === 0 ? '启用' : '禁用' }}
                 </button>
-                <button v-if="user.role !== 'ADMIN'" class="row-action coach-action" :class="{ 'is-coach': user.role === 'COACH' }" type="button" @click="toggleCoach(user)">
+                <button v-if="user.role !== 'ADMIN'" class="row-action coach-action" :class="{ 'is-coach': user.role === 'COACH' }" type="button" :disabled="pending.has(user.id)" @click="toggleCoach(user)">
                 {{ user.role === 'COACH' ? '撤销教练' : '设为教练' }}
                 </button>
+                <button v-if="user.role !== 'ADMIN'" class="row-action admin-action" type="button"
+                        :disabled="user.enabled === 0 || pending.has(user.id)"
+                        @click="promoteAdmin(user)">设为管理员</button>
               </div>
             </td>
           </tr>
@@ -198,7 +228,7 @@ onBeforeUnmount(() => clearInterval(metricsTimer))
 }
 
 .admin-table td.actions-cell {
-  min-width: 190px;
+  min-width: 260px;
 }
 
 .admin-actions {
@@ -220,7 +250,11 @@ onBeforeUnmount(() => clearInterval(metricsTimer))
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
-.row-action:hover {
+.row-action:disabled { opacity: .48; cursor: not-allowed; }
+
+.admin-action { color: #b34426; border-color: #ead1c7; background: #fff5f0; }
+
+.row-action:hover:not(:disabled) {
   background: var(--surface-subtle);
   border-color: var(--g-400);
   color: var(--text-1);

@@ -81,6 +81,46 @@ class CoachAccessTests {
         verify(mapper, never()).insertCompletion(anyLong(), anyLong());
     }
 
+    @Test
+    void automaticallyLinksOneMatchingTask() {
+        LocalDate date = LocalDate.of(2026, 12, 16);
+        LocalDate week = LocalDate.of(2026, 12, 14);
+        WeeklyTaskVO row = new WeeklyTaskVO();
+        row.setId(1L);
+        row.setStudentId(20L);
+        row.setWeekStart(week);
+        row.setCategory("CARDIO");
+        row.setType("INCLINE");
+        when(mapper.nextMatchingTask(eq(20L), eq(week), eq(date), any(LocalDate.class), eq("CARDIO"), eq("INCLINE"))).thenReturn(1L);
+        when(mapper.taskForUpdate(1L)).thenReturn(row);
+        assertEquals(1L, service.linkRecord(8L, 20L, null, date, "CARDIO", "INCLINE"));
+        verify(mapper).materializePersonalWeek(eq(20L), eq(week), any());
+        verify(mapper, times(1)).insertCompletion(1L, 8L);
+    }
+
+    @Test
+    void keepsRecordWithoutCompletionWhenNoTaskMatches() {
+        LocalDate date = LocalDate.of(2026, 12, 16);
+        when(mapper.nextMatchingTask(eq(20L), any(LocalDate.class), eq(date), any(LocalDate.class), eq("CARDIO"), eq("INCLINE"))).thenReturn(null);
+        assertNull(service.linkRecord(8L, 20L, null, date, "CARDIO", "INCLINE"));
+        verify(mapper, never()).insertCompletion(anyLong(), anyLong());
+    }
+
+    @Test
+    void editingUnchangedTrainingKeepsExistingCompletion() {
+        LocalDate date = LocalDate.of(2026, 12, 16);
+        WeeklyTaskVO row = new WeeklyTaskVO();
+        row.setId(1L);
+        row.setStudentId(20L);
+        row.setWeekStart(LocalDate.of(2026, 12, 14));
+        row.setCategory("CARDIO");
+        row.setType("INCLINE");
+        when(mapper.taskByRecord(8L)).thenReturn(row);
+        assertEquals(1L, service.reconcileRecord(8L, 20L, null, date, "CARDIO", "INCLINE"));
+        verify(mapper, never()).deleteCompletionByRecord(anyLong());
+        verify(mapper, never()).insertCompletion(anyLong(), anyLong());
+    }
+
     private void bindStudent() {
         BaseContext.setCurrentId(10L);
         BaseContext.setRole("COACH");

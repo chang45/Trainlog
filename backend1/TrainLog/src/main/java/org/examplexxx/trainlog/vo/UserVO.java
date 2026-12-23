@@ -20,6 +20,7 @@ public class UserVO {
     private String nickname;
     private String avatarUrl;
     private String role;
+    private Integer enabled;
     private BigDecimal heightCm;
     private BigDecimal weightKg;
     private Integer age;
@@ -34,7 +35,7 @@ public class UserVO {
 
     /** 没有营养目标记录时，身高、体重和三个营养字段都为 null */
     public static UserVO from(SysUser user, UserNutritionTarget target) {
-        return new UserVO(user.getId(), user.getUsername(), user.getNickname(), user.getAvatarUrl(), user.getRole(),
+        return new UserVO(user.getId(), user.getUsername(), user.getNickname(), user.getAvatarUrl(), user.getRole(), user.getEnabled(),
                 target == null ? null : target.getHeightCm(),
                 target == null ? null : target.getWeightKg(),
                 user.getAge(), user.getGender(),

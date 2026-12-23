@@ -13,4 +13,5 @@ public interface AdminService {
 
     void setEnabled(Long id, Boolean enabled);
     void setCoachRole(Long id, Boolean coach);
+    void grantAdminRole(Long id);
 }

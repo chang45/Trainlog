@@ -43,34 +43,62 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
+    @Transactional
     public void setEnabled(Long id, Boolean enabled) {
-        requireAdmin();
-        if (id == null) {
-            throw new BizException(ErrorCode.PARAM_MISSING, "用户 id");
-        }
-        if (id.equals(BaseContext.getCurrentId())) {
-            // 不允许禁用自己，避免把唯一管理员锁死
-            throw new BizException(ErrorCode.CANNOT_ADD_SELF);
-        }
+        lockTarget(id);
         authMapper.updateEnabled(id, Boolean.TRUE.equals(enabled) ? 1 : 0);
     }
 
     @Override
     @Transactional
     public void setCoachRole(Long id, Boolean coach) {
-        requireAdmin();
-        if (id == null || id.equals(BaseContext.getCurrentId()) || authMapper.findById(id) == null) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
-        }
-        if (authMapper.updateRole(id, Boolean.TRUE.equals(coach)
-                ? UserRoleConstant.COACH : UserRoleConstant.USER) == 0) {
+        SysUser target = lockTarget(id);
+        if (UserRoleConstant.ADMIN.equals(target.getRole())) {
             throw new BizException(ErrorCode.FORBIDDEN);
         }
-        if (!Boolean.TRUE.equals(coach)) {
-            coachMapper.endAllForCoach(id);
-            coachMapper.deletePendingForCoach(id);
-            coachMapper.rejectPendingForCoach(id);
+        String nextRole = Boolean.TRUE.equals(coach) ? UserRoleConstant.COACH : UserRoleConstant.USER;
+        if (nextRole.equals(target.getRole())) return;
+        changeRole(id, nextRole);
+        if (UserRoleConstant.COACH.equals(target.getRole())) clearCoachAccess(id);
+    }
+
+    @Override
+    @Transactional
+    public void grantAdminRole(Long id) {
+        SysUser target = lockTarget(id);
+        if (!Integer.valueOf(1).equals(target.getEnabled())) {
+            throw new BizException(ErrorCode.ACCOUNT_DISABLED);
         }
+        if (UserRoleConstant.ADMIN.equals(target.getRole())) return;
+        changeRole(id, UserRoleConstant.ADMIN);
+        if (UserRoleConstant.COACH.equals(target.getRole())) clearCoachAccess(id);
+    }
+
+    private void changeRole(Long id, String role) {
+        if (authMapper.updateRole(id, role) == 0) throw new BizException(ErrorCode.FORBIDDEN);
+    }
+
+    private void clearCoachAccess(Long id) {
+        coachMapper.endAllForCoach(id);
+        coachMapper.deletePendingForCoach(id);
+        coachMapper.rejectPendingForCoach(id);
+    }
+
+    /** 按用户编号顺序加锁，防止管理员并发操作互相禁用或使用失效权限。 */
+    private SysUser lockTarget(Long id) {
+        requireAdmin();
+        Long actorId = BaseContext.getCurrentId();
+        if (actorId == null) throw new BizException(ErrorCode.FORBIDDEN);
+        if (id == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
+        if (id.equals(actorId)) throw new BizException(ErrorCode.ADMIN_SELF_OPERATION);
+        SysUser first = authMapper.lockById(Math.min(actorId, id));
+        SysUser second = authMapper.lockById(Math.max(actorId, id));
+        SysUser actor = actorId < id ? first : second;
+        SysUser target = actorId < id ? second : first;
+        if (actor == null || !UserRoleConstant.ADMIN.equals(actor.getRole())
+                || !Integer.valueOf(1).equals(actor.getEnabled())) throw new BizException(ErrorCode.FORBIDDEN);
+        if (target == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
+        return target;
     }
 
     private void requireAdmin() {

@@ -42,6 +42,9 @@ public interface CoachMapper {
     int deletePendingByItemFrom(@Param("itemId") Long itemId, @Param("from") LocalDate from);
     int insertTask(WeeklyTaskVO task);
     WeeklyTaskVO taskById(@Param("id") Long id);
+    Long nextMatchingTask(@Param("studentId") Long studentId, @Param("weekStart") LocalDate weekStart,
+                          @Param("date") LocalDate date, @Param("currentWeek") LocalDate currentWeek,
+                          @Param("category") String category, @Param("type") String type);
     WeeklyTaskVO taskForUpdate(@Param("id") Long id);
     List<WeeklyTaskVO> weekTasks(@Param("studentId") Long studentId, @Param("weekStart") LocalDate weekStart);
     List<WeeklyTaskVO> rangeTasks(@Param("studentId") Long studentId,

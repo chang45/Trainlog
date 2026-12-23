@@ -2,8 +2,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { estimateCalories } from '../api/ai'
 import { createRecord, updateRecord } from '../api/training'
-import { fetchMyWeekTasks } from '../api/coach'
-import { isoDate, mondayOf } from '../utils/date'
 import { prepareAchievements, checkNewAchievements } from '../stores/achievements'
 import AppDialog from './AppDialog.vue'
 import AppIcon from './AppIcon.vue'
@@ -36,25 +34,8 @@ const form = reactive({
   weightKg: '',
   calories: '',
   intensity: 6,
-  notes: '',
-  taskId: null
+  notes: ''
 })
-const weekTasks = ref([])
-const availableTasks = computed(() => weekTasks.value.filter(task =>
-  task.category === form.category && (!task.type || task.type === form.type)
-  && (!task.recordId || task.recordId === props.record?.id)))
-
-async function loadTasks() {
-  if (!props.open || !form.trainingDate) return
-  const requestedDate = form.trainingDate
-  try {
-    const result = await fetchMyWeekTasks(isoDate(mondayOf(new Date(`${requestedDate}T12:00:00`))))
-    if (requestedDate === form.trainingDate) {
-      weekTasks.value = result
-      if (form.taskId && !result.some(item => item.id === form.taskId)) form.taskId = null
-    }
-  } catch { weekTasks.value = [] }
-}
 const error = ref('')
 const saving = ref(false)
 const aiLoading = ref(false)
@@ -88,8 +69,6 @@ function reset() {
   form.calories = source?.calories ?? ''
   form.intensity = source?.intensity ?? 6
   form.notes = source?.notes || ''
-  form.taskId = source?.taskId ?? null
-  weekTasks.value = []
   error.value = ''
   aiLoading.value = false
   aiHint.value = ''
@@ -127,16 +106,9 @@ watch(
   (open) => {
     if (open) {
       reset()
-      void loadTasks()
     }
   }
 )
-watch(() => form.trainingDate, loadTasks)
-watch(() => [form.category, form.type], () => {
-  if (weekTasks.value.length && form.taskId && !availableTasks.value.some(item => item.id === form.taskId)) {
-    form.taskId = null
-  }
-})
 
 function close() {
   if (saving.value) return
@@ -205,8 +177,7 @@ async function submit() {
     weightKg: isCardio.value || form.weightKg === '' ? null : Number(form.weightKg),
     calories: form.calories === '' ? null : Number(form.calories),
     intensity: Number(form.intensity),
-    notes: form.notes.trim() || null,
-    taskId: form.taskId === '' ? null : form.taskId
+    notes: form.notes.trim() || null
   }
 
   saving.value = true
@@ -265,17 +236,6 @@ async function submit() {
               <select id="record-type" v-model="form.type" class="input">
                 <option v-for="item in typeOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
               </select>
-            </div>
-
-            <div class="field full">
-              <label for="record-task">计入本周任务</label>
-              <select id="record-task" v-model="form.taskId" class="input">
-                <option :value="null">额外训练（不计入计划）</option>
-                <option v-for="item in availableTasks" :key="item.id" :value="item.id">
-                  {{ item.programName || (item.coachRelationId ? '教练安排' : '我的计划') }} · {{ item.scheduledDate || '本周内' }} · {{ item.type ? typeLabel(item.type) : item.category }} {{ item.note || '' }}
-                </option>
-              </select>
-              <span class="hint">一次训练只计入一项任务。</span>
             </div>
 
             <div class="field">

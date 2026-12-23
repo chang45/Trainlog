@@ -503,30 +503,39 @@ public class CoachServiceImpl implements CoachService {
     }
 
     @Override
-    public void linkRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type) {
-        if (taskId == null) return;
+    public Long linkRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type) {
+        // 训练记录事务已持有学员写锁，自动生成快照并分配唯一任务。
+        if (taskId == null && date != null) {
+            LocalDate weekStart = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            LocalDate currentWeek = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            mapper.materializePersonalWeek(studentId, weekStart, LocalDateTime.now());
+            taskId = mapper.nextMatchingTask(studentId, weekStart, date, currentWeek, category, type);
+        }
+        if (taskId == null) return null;
         WeeklyTaskVO task = mapper.taskForUpdate(taskId);
-        if (task == null || !Objects.equals(task.getStudentId(), studentId)
-                || date == null || date.isBefore(task.getWeekStart()) || date.isAfter(task.getWeekStart().plusDays(6))
-                || !Objects.equals(task.getCategory(), category)
-                || (task.getType() != null && !Objects.equals(task.getType(), type)))
+        if (!matchesRecord(task, studentId, date, category, type))
             throw new BizException(ErrorCode.WEEK_TASK_INVALID);
         if (task.getRecordId() != null) throw new BizException(ErrorCode.WEEK_TASK_COMPLETED);
         mapper.insertCompletion(taskId, recordId);
+        return taskId;
+    }
+
+    private boolean matchesRecord(WeeklyTaskVO task, Long studentId, LocalDate date, String category, String type) {
+        return task != null && Objects.equals(task.getStudentId(), studentId)
+                && date != null && !date.isBefore(task.getWeekStart()) && !date.isAfter(task.getWeekStart().plusDays(6))
+                && Objects.equals(task.getCategory(), category)
+                && (task.getType() == null || Objects.equals(task.getType(), type));
     }
 
     @Override
-    public void reconcileRecord(Long recordId, Long studentId, Long taskId,
+    public Long reconcileRecord(Long recordId, Long studentId, Long taskId,
                                 LocalDate date, String category, String type) {
         WeeklyTaskVO current = mapper.taskByRecord(recordId);
-        if (current != null && Objects.equals(current.getId(), taskId)) {
-            if (date == null || date.isBefore(current.getWeekStart()) || date.isAfter(current.getWeekStart().plusDays(6))
-                    || !Objects.equals(current.getCategory(), category)
-                    || (current.getType() != null && !Objects.equals(current.getType(), type)))
-                throw new BizException(ErrorCode.WEEK_TASK_INVALID);
-            return;
+        if (current != null && (taskId == null || Objects.equals(current.getId(), taskId))) {
+            if (matchesRecord(current, studentId, date, category, type)) return current.getId();
+            if (taskId != null) throw new BizException(ErrorCode.WEEK_TASK_INVALID);
         }
         mapper.deleteCompletionByRecord(recordId);
-        linkRecord(recordId, studentId, taskId, date, category, type);
+        return linkRecord(recordId, studentId, taskId, date, category, type);
     }
 }

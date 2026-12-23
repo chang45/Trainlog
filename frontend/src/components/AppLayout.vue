@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import TrainLogo from './TrainLogo.vue'
@@ -13,6 +13,8 @@ const router = useRouter()
 const route = useRoute()
 const user = ref(getUser())
 const profileOpen = ref(false)
+const sidebarNav = ref(null)
+const mobileNav = ref(null)
 const SIDEBAR_KEY = 'trainlog.sidebarCollapsed'
 const collapsed = ref(localStorage.getItem(SIDEBAR_KEY) === 'true')
 const toggleLabel = computed(() => collapsed.value ? '展开侧边栏' : '收起侧边栏')
@@ -25,10 +27,11 @@ function toggleSidebar() {
 const NAV_TRAIN = [
   { to: '/', icon: 'grid', label: '训练概览', short: '概览' },
   { to: '/plan', icon: 'calendar', label: '训练计划', short: '计划' },
-  { to: '/coach', icon: 'users', label: '教练工作台', short: '教练', coachOnly: true },
-  { to: '/coach/invitations', icon: 'calendar', label: '教练邀请', short: '邀请' },
   { to: '/records', icon: 'list', label: '训练记录', short: '记录' },
   { to: '/exercises', icon: 'dumbbell', label: '动作库', short: '动作' },
+]
+
+const NAV_HEALTH = [
   { to: '/diet', icon: 'bowl', label: '每日饮食', short: '饮食' },
   { to: '/stats', icon: 'chart', label: '数据统计', short: '统计' },
   { to: '/achievements', icon: 'flame', label: '成就', short: '成就' }
@@ -38,14 +41,23 @@ const NAV_SOCIAL = [
   { to: '/friends', icon: 'users', label: '好友' },
   { to: '/assistant', icon: 'sparkles', label: 'AI 助手', short: '助手' }
 ]
-const NAV_GROUPS = [
-  { label: '训练', items: NAV_TRAIN },
-  { label: '社区', items: NAV_SOCIAL }
+const NAV_COACH = [
+  { to: '/coach', icon: 'users', label: '教练工作台', short: '教练', coachOnly: true },
+  { to: '/coach/invitations', icon: 'calendar', label: '教练邀请', short: '邀请' }
 ]
-const visibleGroups = computed(() => NAV_GROUPS.map(group => ({
-  ...group, items: group.items.filter(item => !item.coachOnly || user.value?.role === 'COACH')
-})))
+const NAV_ADMIN = [{ to: '/admin', icon: 'shield', label: '管理后台', short: '管理' }]
+
+const visibleGroups = computed(() => {
+  const groups = [
+    { label: '训练', items: NAV_TRAIN },
+    { label: '健康与数据', items: NAV_HEALTH },
+    { label: '社交与协作', items: [...NAV_COACH.filter(item => !item.coachOnly || user.value?.role === 'COACH'), ...NAV_SOCIAL] }
+  ]
+  if (user.value?.role === 'ADMIN') groups.push({ label: '管理', items: NAV_ADMIN })
+  return groups
+})
 const NAV_ALL = computed(() => visibleGroups.value.flatMap(group => group.items))
+const roleLabel = computed(() => ({ ADMIN: '管理员', COACH: '教练', USER: '训练者' }[user.value?.role] || '训练者'))
 
 /** 聊天页属于「好友」这一层，导航要保持高亮 */
 const isFriendsActive = computed(
@@ -53,8 +65,30 @@ const isFriendsActive = computed(
 )
 
 function isActive(item) {
-  return item.to === '/friends' ? isFriendsActive.value : route.path === item.to
+  if (item.to === '/friends') return isFriendsActive.value
+  if (item.to === '/admin') return route.path === '/admin' || route.path.startsWith('/admin/')
+  if (item.to === '/coach') return route.path === '/coach' || route.path.startsWith('/coach/students/')
+  return route.path === item.to
 }
+
+// 路由切换时让当前入口始终处于导航的可见区域。
+async function revealActiveNav() {
+  await nextTick()
+  for (const container of [sidebarNav.value, mobileNav.value]) {
+    if (!container?.clientWidth || !container?.clientHeight) continue
+    const active = container.querySelector('.is-active')
+    if (!active) continue
+    const frame = container.getBoundingClientRect()
+    const item = active.getBoundingClientRect()
+    if (item.top < frame.top) container.scrollTop -= frame.top - item.top
+    if (item.bottom > frame.bottom) container.scrollTop += item.bottom - frame.bottom
+    if (item.left < frame.left) container.scrollLeft -= frame.left - item.left
+    if (item.right > frame.right) container.scrollLeft += item.right - frame.right
+  }
+}
+
+watch([() => route.path, () => user.value?.role, collapsed], revealActiveNav, { flush: 'post' })
+onMounted(revealActiveNav)
 
 const initial = computed(() => (user.value?.nickname || user.value?.username || 'T').slice(0, 1))
 
@@ -103,11 +137,18 @@ async function onLogout() {
     <a class="skip-link" href="#main">跳到主要内容</a>
 
     <aside class="sidebar" :class="{ 'is-collapsed': collapsed }">
-      <router-link to="/" class="brand" aria-label="TrainLog 首页">
-        <TrainLogo :mark-only="collapsed" />
-      </router-link>
+      <div class="sidebar-head">
+        <router-link to="/" class="brand" aria-label="TrainLog 首页">
+          <TrainLogo :mark-only="collapsed" />
+        </router-link>
+        <button type="button" class="sidebar-toggle" aria-controls="sidebar-nav"
+                :aria-expanded="!collapsed" :aria-label="toggleLabel" :title="toggleLabel"
+                @click="toggleSidebar">
+          <AppIcon :name="collapsed ? 'panel-right' : 'panel-left'" :size="19" />
+        </button>
+      </div>
 
-      <nav id="sidebar-nav" class="nav" aria-label="主导航">
+      <nav id="sidebar-nav" ref="sidebarNav" class="nav" aria-label="主导航">
         <div v-for="group in visibleGroups" :key="group.label" class="nav-group" role="group" :aria-label="group.label">
           <span v-if="!collapsed" class="nav-label" aria-hidden="true">{{ group.label }}</span>
           <div class="nav-items">
@@ -119,39 +160,24 @@ async function onLogout() {
               :aria-label="item.label"
               :title="collapsed ? item.label : undefined"
               :class="{ 'is-active': isActive(item) }"
+              :aria-current="isActive(item) ? 'page' : undefined"
             >
-              <AppIcon :name="item.icon" :size="22" />
-              <span>{{ collapsed ? item.short || item.label : item.label }}</span>
+              <span class="nav-symbol"><AppIcon :name="item.icon" :size="21" /></span>
+              <span class="nav-item-label">{{ collapsed ? item.short || item.label : item.label }}</span>
             </router-link>
           </div>
         </div>
       </nav>
-
-      <button
-        type="button"
-        class="sidebar-toggle"
-        aria-controls="sidebar-nav"
-        :aria-expanded="!collapsed"
-        :aria-label="toggleLabel"
-        :title="collapsed ? toggleLabel : undefined"
-        @click="toggleSidebar"
-      >
-        <AppIcon :name="collapsed ? 'panel-right' : 'panel-left'" :size="22" />
-        <span v-if="!collapsed">{{ toggleLabel }}</span>
-      </button>
 
       <div class="sidebar-user">
         <button class="sidebar-profile" type="button" title="个人资料" aria-label="个人资料" @click="profileOpen = true">
           <span class="avatar"><img v-if="user?.avatarUrl" :src="user.avatarUrl" alt="" /><template v-else>{{ initial }}</template></span>
           <span v-if="!collapsed" class="user-text">
             <b>{{ user?.nickname || user?.username || '…' }}</b>
-            <span>@{{ user?.username || 'loading' }}</span>
+            <span>{{ roleLabel }} · @{{ user?.username || '…' }}</span>
           </span>
         </button>
-        <router-link v-if="user?.role === 'ADMIN'" to="/admin" class="icon-btn" title="用户管理">
-          <AppIcon name="shield" :size="18" />
-        </router-link>
-        <button class="icon-btn danger" type="button" title="退出登录" aria-label="退出登录" @click="onLogout">
+        <button class="icon-btn sidebar-logout danger" type="button" title="退出登录" aria-label="退出登录" @click="onLogout">
           <AppIcon name="logout" :size="18" />
         </button>
       </div>
@@ -162,7 +188,7 @@ async function onLogout() {
         <router-link to="/" class="topbar-brand">
           <TrainLogo />
         </router-link>
-        <button class="icon-btn mobile-logout" type="button" title="退出登录" @click="onLogout">
+        <button class="icon-btn mobile-logout" type="button" title="退出登录" aria-label="退出登录" @click="onLogout">
           <AppIcon name="logout" :size="19" />
         </button>
         <button class="avatar avatar-btn" type="button" title="个人资料" @click="profileOpen = true">
@@ -180,13 +206,14 @@ async function onLogout() {
         </div>
       </main>
 
-      <nav class="tabbar" aria-label="底部导航">
+      <nav ref="mobileNav" class="tabbar" aria-label="底部导航">
         <router-link
           v-for="item in NAV_ALL"
           :key="item.to"
           :to="item.to"
           class="tab-item"
           :class="{ 'is-active': isActive(item) }"
+          :aria-current="isActive(item) ? 'page' : undefined"
         >
           <AppIcon :name="item.icon" :size="20" />
           <span>{{ item.short || item.label }}</span>

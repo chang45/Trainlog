@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 -- 健身动作库
 CREATE TABLE IF NOT EXISTS training_exercise (
     id           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',

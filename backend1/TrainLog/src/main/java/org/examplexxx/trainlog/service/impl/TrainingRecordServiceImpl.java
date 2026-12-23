@@ -55,10 +55,10 @@ public class TrainingRecordServiceImpl implements TrainingRecordService {
         record.setCreatedAt(LocalDateTime.now());
         record.setUpdatedAt(LocalDateTime.now());
         trainingRecordMapper.insert(record);
-        coachService.linkRecord(record.getId(), userId, dto.getTaskId(), record.getTrainingDate(),
+        Long taskId = coachService.linkRecord(record.getId(), userId, dto.getTaskId(), record.getTrainingDate(),
                 record.getCategory(), record.getType());
         TrainingRecordVO vo = TrainingRecordVO.from(record);
-        vo.setTaskId(dto.getTaskId());
+        vo.setTaskId(taskId);
         return vo;
     }
 
@@ -94,10 +94,10 @@ public class TrainingRecordServiceImpl implements TrainingRecordService {
         apply(dto, record);
         record.setUpdatedAt(LocalDateTime.now());
         trainingRecordMapper.update(record);
-        coachService.reconcileRecord(id, userId, dto.getTaskId(), record.getTrainingDate(),
+        Long taskId = coachService.reconcileRecord(id, userId, dto.getTaskId(), record.getTrainingDate(),
                 record.getCategory(), record.getType());
         TrainingRecordVO vo = TrainingRecordVO.from(record);
-        vo.setTaskId(dto.getTaskId());
+        vo.setTaskId(taskId);
         return vo;
     }
 

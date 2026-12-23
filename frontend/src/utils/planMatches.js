@@ -24,3 +24,17 @@ export function matchPlanItems(items, records) {
 
   return matches
 }
+
+/** 合并已筛选的周任务与个人模板。计划项和周任务 ID 分属不同表。 */
+export function mergeWeekItems(program, tasks, snapshotMode) {
+  const weeklyItem = task => ({ ...task, taskKey: 'task-' + task.id, weeklyTask: true })
+  if (snapshotMode) return tasks.map(weeklyItem)
+  const personal = (program?.items || []).map(item => {
+    const task = tasks.find(row => row.programId === program.id && row.programItemId === item.id)
+    return { ...item, taskKey: 'item-' + item.id, recordId: task?.recordId, status: task?.status }
+  })
+  const extra = tasks.filter(task => task.coachRelationId &&
+    !personal.some(item => task.programId === program?.id && item.id === task.programItemId))
+    .map(weeklyItem)
+  return [...personal, ...extra]
+}

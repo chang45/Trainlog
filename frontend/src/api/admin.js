@@ -19,6 +19,11 @@ export function setCoachEnabled(id, enabled) {
   return http.put(`/admin/users/${id}/coach`, null, { params: { enabled } }).then(res => res.data)
 }
 
+/** 授予管理员资格 */
+export function grantAdminRole(id) {
+  return http.put('/admin/users/' + id + '/admin').then(res => res.data)
+}
+
 // ==================== 动作 / 视频库 ====================
 
 /** 管理员：动作列表（含视频） */
