@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
 import org.examplexxx.trainlog.vo.ChatMessageVO;
+import org.examplexxx.trainlog.mapper.AuthMapper;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -17,8 +18,9 @@ public class ChatDeliveryService {
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
     private final StringRedisTemplate redis;
     private final ChatConnectionRegistry connections;
-    public ChatDeliveryService(StringRedisTemplate redis, ChatConnectionRegistry connections) {
-        this.redis = redis; this.connections = connections;
+    private final AuthMapper users;
+    public ChatDeliveryService(StringRedisTemplate redis, ChatConnectionRegistry connections, AuthMapper users) {
+        this.redis = redis; this.connections = connections; this.users = users;
     }
     @TransactionalEventListener
     public void publish(ChatCommittedEvent event) {
@@ -36,10 +38,19 @@ public class ChatDeliveryService {
     }
     private void deliver(ChatMessageVO message) {
         try {
-            connections.broadcast(message.getFromUserId(), JSON.writeValueAsString(frame(CHAT, message, true)));
-            connections.broadcast(message.getToUserId(), JSON.writeValueAsString(frame(CHAT, message, false)));
+            deliverTo(message.getFromUserId(), message, true);
+            deliverTo(message.getToUserId(), message, false);
         } catch (Exception e) { log.warn("Chat delivery failed: {}", e.getClass().getSimpleName()); }
     }
+    private void deliverTo(Long userId, ChatMessageVO message, boolean mine) throws java.io.IOException {
+        if (!connections.hasConnections(userId)) return;
+        // 另一个服务实例完成改密时，旧连接也不能继续接收推送。
+        var user = users.findById(userId);
+        if (user == null || !Integer.valueOf(1).equals(user.getEnabled())) return;
+        connections.closeOlderSessions(userId, user.getPasswordVersion());
+        connections.broadcast(userId, JSON.writeValueAsString(frame(CHAT, message, mine)));
+    }
+
     static WebSocketMessage frame(String type, ChatMessageVO message, boolean mine) {
         WebSocketMessage out = new WebSocketMessage();
         out.setType(type); out.setId(message.getId()); out.setClientMessageId(message.getClientMessageId());

@@ -22,6 +22,17 @@ public interface AuthMapper {
     /** 登录成功后更新最后登录时间和累计登录次数 */
     int updateLoginInfo(SysUser user);
 
+    /**
+     * 仅在账号仍启用且密码版本未变化时，原子替换密码并递增版本。
+     *
+     * @param id 当前登录用户编号
+     * @param version 本次请求通过鉴权时的密码版本
+     * @param passwordHash 新密码的哈希值
+     * @return 成功更新的行数，零表示账号状态或版本已变化
+     */
+    int changePassword(@Param("id") Long id, @Param("version") int version,
+                       @Param("passwordHash") String passwordHash);
+
     /** 保存个人资料（年龄、性别） */
     int updateProfile(SysUser user);
     /** 更新当前用户头像 */

@@ -10,6 +10,8 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.examplexxx.trainlog.context.BaseContext;
+import org.examplexxx.trainlog.dto.AdminPasswordResetDTO;
+import org.examplexxx.trainlog.dto.ChangePasswordDTO;
 import org.examplexxx.trainlog.utils.RequestIdempotencyUtil;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -41,6 +43,8 @@ public class DuplicateSubmissionAspect {
             ArrayList<Object> args = new ArrayList<>();
             args.add(request.getParameterMap());
             for (Object arg : point.getArgs()) {
+                // 改密按账号和接口互斥，密码只写，不参与请求指纹序列化。
+                if (arg instanceof ChangePasswordDTO || arg instanceof AdminPasswordResetDTO) continue;
                 if (!(arg instanceof ServletRequest || arg instanceof ServletResponse || arg instanceof MultipartFile)) args.add(arg);
             }
             fingerprint = JSON.writeValueAsString(args);

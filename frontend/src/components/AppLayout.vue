@@ -2,16 +2,19 @@
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import { showToast } from '../utils/toast'
 import TrainLogo from './TrainLogo.vue'
 import ProfileDialog from './ProfileDialog.vue'
 import AchievementUnlock from './AchievementUnlock.vue'
 import { prepareAchievements, resetAchievementNotifications } from '../stores/achievements'
 import { fetchMe, logout } from '../api/auth'
-import { clearToken, getUser, saveUser } from '../api/http'
+import { clearToken, getUser, saveUser, TOKEN_KEY } from '../api/http'
+import { useAssistant } from '../stores/assistant'
 
 const router = useRouter()
 const route = useRoute()
 const user = ref(getUser())
+const sessionToken = localStorage.getItem(TOKEN_KEY)
 const profileOpen = ref(false)
 const sidebarNav = ref(null)
 const mobileNav = ref(null)
@@ -98,9 +101,18 @@ provide('openProfile', () => {
   profileOpen.value = true
 })
 
+// 其他标签页改密、退出或切换账号后，立即卸载旧账号的页面和聊天连接。
+function syncSession(event) {
+  if (event.key !== TOKEN_KEY && event.key !== null) return
+  const current = localStorage.getItem(TOKEN_KEY)
+  if (current !== sessionToken) window.location.replace(current ? '/' : '/login')
+}
+
 onMounted(async () => {
+  window.addEventListener('storage', syncSession)
   try {
     const me = await fetchMe()
+    if (localStorage.getItem(TOKEN_KEY) !== sessionToken) return
     user.value = me
     saveUser(me)
     void prepareAchievements()
@@ -118,7 +130,10 @@ function onProfileSaved(updated) {
   saveUser(updated)
 }
 
-onBeforeUnmount(resetAchievementNotifications)
+onBeforeUnmount(() => {
+  window.removeEventListener('storage', syncSession)
+  resetAchievementNotifications()
+})
 
 async function onLogout() {
   try {
@@ -126,7 +141,19 @@ async function onLogout() {
   } catch (e) {
     // 后端失败也清理本地登录态
   }
+  endSession()
+}
+
+function onPasswordChanged() {
+  profileOpen.value = false
+  showToast('密码已修改，请用新密码重新登录')
+  endSession()
+}
+
+function endSession() {
+  if (localStorage.getItem(TOKEN_KEY) !== sessionToken) return
   clearToken()
+  useAssistant()
   user.value = null
   router.replace('/login')
 }
@@ -220,8 +247,7 @@ async function onLogout() {
         </router-link>
       </nav>
     </div>
-
-    <ProfileDialog v-model:open="profileOpen" :user="user" @saved="onProfileSaved" />
+    <ProfileDialog v-model:open="profileOpen" :user="user" @saved="onProfileSaved" @password-changed="onPasswordChanged" />
     <AchievementUnlock />
   </div>
 </template>

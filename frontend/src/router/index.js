@@ -36,6 +36,7 @@ async function hasValidSession() {
     verifiedToken = token
     return true
   } catch {
+    if (localStorage.getItem(TOKEN_KEY) !== token) return false
     verifiedToken = null
     clearToken()
     return false

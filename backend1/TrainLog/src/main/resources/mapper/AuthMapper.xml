@@ -3,7 +3,7 @@
 <mapper namespace="org.examplexxx.trainlog.mapper.AuthMapper">
 
     <sql id="Base_Column_List">
-        id, username, password_hash, nickname, avatar_url, role, age, gender,
+        id, username, password_hash, password_version, nickname, avatar_url, role, age, gender,
         enabled, created_at, last_login_at, login_count, profile_version
     </sql>
 
@@ -23,13 +23,19 @@
 
     <!-- 登录成功后更新最后登录时间和累计登录次数（空值不更新） -->
     <select id="lockById" resultType="org.examplexxx.trainlog.entity.SysUser">
-        SELECT id, role, enabled FROM sys_user WHERE id = #{id} FOR UPDATE
+        SELECT id, role, enabled, password_version FROM sys_user WHERE id = #{id} FOR UPDATE
     </select>
 
     <update id="updateLoginInfo">
         UPDATE sys_user
         SET last_login_at = NOW(6), login_count = COALESCE(login_count, 0) + 1
-        WHERE id = #{id} AND enabled = 1
+        WHERE id = #{id} AND enabled = 1 AND password_version = #{passwordVersion}
+    </update>
+
+    <update id="changePassword">
+        UPDATE sys_user
+        SET password_hash = #{passwordHash}, password_version = password_version + 1
+        WHERE id = #{id} AND enabled = 1 AND password_version = #{version}
     </update>
 
     <!-- 保存个人资料（年龄、性别，空值不更新） -->

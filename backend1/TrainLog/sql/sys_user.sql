@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     last_login_at DATETIME     DEFAULT NULL            COMMENT '最后登录时间',
     profile_version INT NOT NULL DEFAULT 0,
+    password_version INT NOT NULL DEFAULT 0 COMMENT '改密后旧登录失效',
     login_count   INT          NOT NULL DEFAULT 0      COMMENT '累计登录次数',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sys_user_username (username)

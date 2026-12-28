@@ -94,7 +94,7 @@ class BusinessConcurrencyIntegrationTests {
     void staleProfileUpdateRejectedAndNutritionWriteFailureRollsBack() throws Exception {
         var a = user("USER");
         var target = sql.getMapper(UserNutritionTargetMapper.class);
-        var auth = transactionProxy(new AuthServiceImpl(users, target, null, null, null, null, null, null, null, null, null), AuthService.class);
+        var auth = transactionProxy(new AuthServiceImpl(users, target, null, null, null, null, null, null, null, null, null, null), AuthService.class);
         ProfileDTO p1 = new ProfileDTO(); p1.setProfileVersion(0); p1.setAge(22); p1.setGender("MALE");
         p1.setHeightCm(java.math.BigDecimal.valueOf(178)); p1.setWeightKg(java.math.BigDecimal.valueOf(70));
         ProfileDTO p2 = new ProfileDTO(); p2.setProfileVersion(0); p2.setAge(23); p2.setGender("MALE");
@@ -106,7 +106,7 @@ class BusinessConcurrencyIntegrationTests {
         assertEquals(expectedWeight, target.findByUserId(a.getId()).getWeightKg().intValueExact());
         var failing = mock(UserNutritionTargetMapper.class);
         when(failing.upsert(any())).thenThrow(new IllegalStateException("fixture rollback"));
-        var broken = transactionProxy(new AuthServiceImpl(users, failing, null, null, null, null, null, null, null, null, null), AuthService.class);
+        var broken = transactionProxy(new AuthServiceImpl(users, failing, null, null, null, null, null, null, null, null, null, null), AuthService.class);
         p2.setProfileVersion(1);
         assertThrows(IllegalStateException.class, () -> as(a, () -> broken.updateProfile(p2)).call());
         assertEquals(1, users.findById(a.getId()).getProfileVersion());

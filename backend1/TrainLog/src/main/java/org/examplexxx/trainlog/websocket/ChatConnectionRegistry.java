@@ -2,7 +2,9 @@ package org.examplexxx.trainlog.websocket;
 
 import jakarta.websocket.Session;
 import jakarta.websocket.CloseReason;
+import org.examplexxx.trainlog.constant.JwtClaimsConstant;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 import java.util.ArrayDeque;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -48,6 +50,27 @@ public class ChatConnectionRegistry {
     public void broadcast(Long user, String json) {
         var group = users.get(user);
         if (group != null) for (Connection c : group.values()) c.offer(json);
+    }
+
+    public boolean hasConnections(Long user) {
+        return users.containsKey(user);
+    }
+
+    /** 重置事务回滚时保留用户的现有连接。 */
+    @TransactionalEventListener
+    public void onPasswordReset(PasswordResetEvent event) {
+        closeOlderSessions(event.userId(), event.version());
+    }
+
+    public void closeOlderSessions(Long user, int version) {
+        var group = users.get(user);
+        if (group == null) return;
+        for (Connection connection : group.values()) {
+            Object value = connection.session.getUserProperties().get(JwtClaimsConstant.PASSWORD_VERSION);
+            if (!(value instanceof Integer current) || current < version) {
+                close(user, connection.session, CloseReason.CloseCodes.VIOLATED_POLICY, "Authentication expired");
+            }
+        }
     }
 
     public void close(Long user, Session session, CloseReason.CloseCode code, String reason) {

@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchCaptcha, register } from '../api/auth'
+import { passwordPattern } from '../utils/password'
 import AuthLayout from '../components/AuthLayout.vue'
 import CaptchaField from '../components/CaptchaField.vue'
 import AppIcon from '../components/AppIcon.vue'
@@ -21,7 +22,6 @@ const submitting = ref(false)
 const showPassword = ref(false)
 
 const usernamePattern = /^[A-Za-z][A-Za-z0-9_]{2,31}$/
-const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d).{8,64}$/
 
 async function refreshCaptcha() {
   if (captcha.loading) return

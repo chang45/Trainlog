@@ -94,13 +94,15 @@ public class JwtTokenAdminInterceptor implements AsyncHandlerInterceptor {
                     ? UserRoleConstant.USER : role.toString());
             // 角色与账号状态以数据库实时值为准，旧 JWT 不能继续持有被撤销的资格。
             SysUser currentUser = authMapper.findById(userId);
-            if (currentUser == null || currentUser.getEnabled() == null || currentUser.getEnabled() == 0) {
+            if (currentUser == null || !Integer.valueOf(1).equals(currentUser.getEnabled())
+                    || currentUser.getPasswordVersion() != JwtUtil.passwordVersion(claims)) {
                 BaseContext.clear();
                 writeUnauthorized(response);
                 return false;
             }
             BaseContext.setRole(currentUser.getRole() == null || currentUser.getRole().isBlank()
                     ? UserRoleConstant.USER : currentUser.getRole());
+            BaseContext.setPasswordVersion(currentUser.getPasswordVersion());
             BaseContext.setToken(token);
             log.debug("当前用户id：{}", userId);
             //3、通过，放行

@@ -40,15 +40,19 @@ public class ChatWebSocketEndpoint {
             Claims claims = JwtUtil.parseJWT(jwt.getAdminSecretKey(), token);
             Long user = Long.valueOf(claims.get(JwtClaimsConstant.USER_ID).toString());
             session.getUserProperties().put("userId", user);
+            session.getUserProperties().put(JwtClaimsConstant.PASSWORD_VERSION, JwtUtil.passwordVersion(claims));
             session.getUserProperties().put("expiresAt", claims.getExpiration().getTime());
             session.getUserProperties().put("tokenHash", DigestUtils.md5DigestAsHex(token.getBytes(StandardCharsets.UTF_8)));
-            SysUser account = users.findById(user);
-            if (!valid(session) || account == null || !Integer.valueOf(1).equals(account.getEnabled())) {
+            if (!valid(session)) {
                 closeInvalid(session); return;
             }
             session.setMaxTextMessageBufferSize(MAX_FRAME_SIZE);
-            if (!connections.register(user, session))
+            if (!connections.register(user, session)) {
                 connections.close(user, session, CloseReason.CloseCodes.TRY_AGAIN_LATER, "Connection limit");
+            } else if (!valid(session)) {
+                // 处理鉴权和登记连接之间恰好完成改密的情况。
+                closeInvalid(session);
+            }
         } catch (Exception e) { closeInvalid(session); }
     }
     @OnMessage
@@ -76,7 +80,10 @@ public class ChatWebSocketEndpoint {
     }
     private Long user(Session session) { return (Long) session.getUserProperties().get("userId"); }
     private boolean valid(Session session) {
-        return (Long) session.getUserProperties().get("expiresAt") > System.currentTimeMillis()
+        SysUser account = users.findById(user(session));
+        return account != null && Integer.valueOf(1).equals(account.getEnabled())
+                && Integer.valueOf(account.getPasswordVersion()).equals(session.getUserProperties().get(JwtClaimsConstant.PASSWORD_VERSION))
+                && (Long) session.getUserProperties().get("expiresAt") > System.currentTimeMillis()
                 && !Boolean.TRUE.equals(redis.hasKey(RedisKeyConstant.TOKEN_BLACKLIST + session.getUserProperties().get("tokenHash")));
     }
     private void closeInvalid(Session session) {

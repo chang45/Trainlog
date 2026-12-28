@@ -1,12 +1,18 @@
 package org.examplexxx.trainlog.service.impl;
 
+import lombok.RequiredArgsConstructor;
 import org.examplexxx.trainlog.constant.UserRoleConstant;
 import org.examplexxx.trainlog.context.BaseContext;
+import org.examplexxx.trainlog.dto.AdminPasswordResetDTO;
 import org.examplexxx.trainlog.entity.SysUser;
 import org.examplexxx.trainlog.enums.ErrorCode;
 import org.examplexxx.trainlog.exception.BizException;
 import org.examplexxx.trainlog.mapper.AuthMapper;
 import org.examplexxx.trainlog.mapper.CoachMapper;
+import org.examplexxx.trainlog.utils.PasswordUtil;
+import org.examplexxx.trainlog.websocket.PasswordResetEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.examplexxx.trainlog.service.AdminService;
 import org.examplexxx.trainlog.vo.UserVO;
@@ -16,18 +22,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 管理员功能实现：用户列表、启用/禁用。
+ * 管理员管理用户、角色和登录凭据。
  */
 @Service
+@RequiredArgsConstructor
 public class AdminServiceImpl implements AdminService {
 
     private final AuthMapper authMapper;
     private final CoachMapper coachMapper;
 
-    public AdminServiceImpl(AuthMapper authMapper, CoachMapper coachMapper) {
-        this.authMapper = authMapper;
-        this.coachMapper = coachMapper;
-    }
+    private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher events;
 
     @Override
     public List<UserVO> listUsers(String keyword) {
@@ -40,6 +45,31 @@ public class AdminServiceImpl implements AdminService {
             }
         }
         return result;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void resetPassword(Long id, AdminPasswordResetDTO dto) {
+        requireAdmin();
+        if (BaseContext.getPasswordVersion() == null) throw new BizException(ErrorCode.UNAUTHORIZED);
+        if (id != null && id.equals(BaseContext.getCurrentId())) {
+            throw new BizException(ErrorCode.ADMIN_PASSWORD_RESET_FORBIDDEN);
+        }
+        String next = dto == null ? null : dto.getNewPassword();
+        PasswordUtil.validateNewPassword(next);
+        // 在加锁前计算哈希，避免占用管理员和目标账号两行的锁。
+        String hash = passwordEncoder.encode(next);
+        SysUser target = lockTarget(id);
+        if (!UserRoleConstant.USER.equals(target.getRole()) && !UserRoleConstant.COACH.equals(target.getRole())) {
+            throw new BizException(ErrorCode.ADMIN_PASSWORD_RESET_FORBIDDEN);
+        }
+        if (!Integer.valueOf(1).equals(target.getEnabled())) throw new BizException(ErrorCode.ACCOUNT_DISABLED);
+        int version = target.getPasswordVersion();
+        if (authMapper.changePassword(id, version, hash) != 1) {
+            throw new BizException(ErrorCode.CONCURRENT_OPERATION);
+        }
+        events.publishEvent(new PasswordResetEvent(id, version + 1));
     }
 
     @Override
@@ -97,6 +127,10 @@ public class AdminServiceImpl implements AdminService {
         SysUser target = actorId < id ? second : first;
         if (actor == null || !UserRoleConstant.ADMIN.equals(actor.getRole())
                 || !Integer.valueOf(1).equals(actor.getEnabled())) throw new BizException(ErrorCode.FORBIDDEN);
+        Integer version = BaseContext.getPasswordVersion();
+        if (version != null && actor.getPasswordVersion() != version) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
         if (target == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
         return target;
     }

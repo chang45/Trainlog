@@ -9,6 +9,11 @@ export function fetchUsers(keyword) {
   return http.get('/admin/users', { params: { keyword: keyword || undefined } }).then((res) => res.data)
 }
 
+/** 确认密码仅用于页面校验。 */
+export function resetUserPassword(id, newPassword) {
+  return http.put('/admin/users/' + id + '/password', { newPassword })
+}
+
 /** 管理员：启用/禁用用户 */
 export function setUserEnabled(id, enabled) {
   return http

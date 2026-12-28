@@ -19,6 +19,9 @@ public class SysUser {
     /** 密码（Argon2id 密文，对应数据库字段 password_hash） */
     private String passwordHash;
 
+    /** 改密时单独递增，已有登录凭证随之失效。 */
+    private int passwordVersion;
+
     /** 昵称 */
     private String nickname;
     /** 头像 OSS 地址 */

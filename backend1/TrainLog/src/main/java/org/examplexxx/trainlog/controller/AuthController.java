@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.examplexxx.trainlog.constant.AuthMessageConstant;
 import org.examplexxx.trainlog.dto.LoginDTO;
+import org.examplexxx.trainlog.dto.ChangePasswordDTO;
 import org.examplexxx.trainlog.dto.AvatarDTO;
 import org.examplexxx.trainlog.dto.ProfileDTO;
 import org.examplexxx.trainlog.result.Result;
@@ -55,6 +56,21 @@ public class AuthController {
     @GetMapping("/me")
     public Result<UserVO> me() {
         return Result.success(authService.getCurrentUser());
+    }
+
+    /**
+     * 修改当前登录账号的密码。
+     *
+     * @param dto 当前密码与新密码，账号由登录态确定
+     * @return 修改成功及重新登录提示
+     * @throws org.examplexxx.trainlog.exception.BizException 登录失效、密码校验失败或触发限流时抛出
+     */
+    @Operation(summary = "修改当前账号密码", description = "验证当前密码后设置新密码。成功后该账号所有设备需重新登录。")
+    @SecurityRequirement(name = "loginToken")
+    @PutMapping("/password")
+    public Result<Void> changePassword(@RequestBody ChangePasswordDTO dto) {
+        authService.changePassword(dto);
+        return Result.success(AuthMessageConstant.PASSWORD_CHANGED, null);
     }
 
     /**

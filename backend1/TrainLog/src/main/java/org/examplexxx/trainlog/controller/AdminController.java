@@ -5,12 +5,15 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.examplexxx.trainlog.constant.ResponseMessageConstant;
+import org.examplexxx.trainlog.dto.AdminPasswordResetDTO;
+import org.examplexxx.trainlog.exception.BizException;
 import org.examplexxx.trainlog.result.Result;
 import org.examplexxx.trainlog.service.AdminService;
 import org.examplexxx.trainlog.vo.UserVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,6 +41,22 @@ public class AdminController {
     public Result<List<UserVO>> users(
             @Parameter(description = "搜索关键词") @RequestParam(required = false) String keyword) {
         return Result.success(adminService.listUsers(keyword));
+    }
+
+    /**
+     * 重置指定用户的密码，使其旧会话失效。
+     *
+     * @param id 已启用的训练者或教练编号
+     * @param dto 管理员设置的新密码
+     * @return 重置结果，不回传密码
+     * @throws BizException 无权限、账号不可用或新密码不合规时抛出
+     */
+    @Operation(summary = "重置用户密码", description = "仅管理员可以为已启用的训练者和教练重置密码。重置后用户所有设备需重新登录。")
+    @PutMapping("/users/{id}/password")
+    public Result<Void> resetPassword(@Parameter(description = "目标用户编号") @PathVariable Long id,
+                                      @RequestBody AdminPasswordResetDTO dto) {
+        adminService.resetPassword(id, dto);
+        return Result.success(ResponseMessageConstant.USER_PASSWORD_RESET, null);
     }
 
     /** 启用/禁用用户 */

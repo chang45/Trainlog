@@ -5,9 +5,12 @@ import org.examplexxx.trainlog.enums.ErrorCode;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
 import org.examplexxx.trainlog.constant.JwtClaimsConstant;
+import org.examplexxx.trainlog.constant.PasswordConstant;
 import org.examplexxx.trainlog.constant.RedisKeyConstant;
 import org.examplexxx.trainlog.context.BaseContext;
 import org.examplexxx.trainlog.dto.LoginDTO;
+import org.examplexxx.trainlog.dto.ChangePasswordDTO;
+import org.examplexxx.trainlog.websocket.ChatConnectionRegistry;
 import org.examplexxx.trainlog.dto.AvatarDTO;
 import org.examplexxx.trainlog.dto.ProfileDTO;
 import org.examplexxx.trainlog.entity.SysUser;
@@ -21,6 +24,7 @@ import org.examplexxx.trainlog.properties.JwtProperties;
 import org.examplexxx.trainlog.service.AuthService;
 import org.examplexxx.trainlog.service.CaptchaService;
 import org.examplexxx.trainlog.utils.JwtUtil;
+import org.examplexxx.trainlog.utils.PasswordUtil;
 import org.examplexxx.trainlog.utils.RedisLockUtil;
 import org.examplexxx.trainlog.utils.RedisRateLimiterUtil;
 import org.examplexxx.trainlog.utils.LoginAttemptUtil;
@@ -52,7 +56,12 @@ import java.util.UUID;
 @Service
 public class AuthServiceImpl implements AuthService {
 
-    public AuthServiceImpl(AuthMapper authMapper, UserNutritionTargetMapper nutritionTargetMapper, PasswordEncoder passwordEncoder, CaptchaService captchaService, JwtProperties jwtProperties, RedisLockUtil redisLockUtil, RedisRateLimiterUtil redisRateLimiterUtil, AuthSecurityProperties authSecurityProperties, StringRedisTemplate redisTemplate, AliOssProperties aliOssProperties, LoginAttemptUtil loginAttemptUtil) {
+    public AuthServiceImpl(AuthMapper authMapper, UserNutritionTargetMapper nutritionTargetMapper,
+                           PasswordEncoder passwordEncoder, CaptchaService captchaService, JwtProperties jwtProperties,
+                           RedisLockUtil redisLockUtil, RedisRateLimiterUtil redisRateLimiterUtil,
+                           AuthSecurityProperties authSecurityProperties, StringRedisTemplate redisTemplate,
+                           AliOssProperties aliOssProperties, LoginAttemptUtil loginAttemptUtil,
+                           ChatConnectionRegistry chatConnections) {
         this.authMapper = authMapper;
         this.nutritionTargetMapper = nutritionTargetMapper;
         this.passwordEncoder = passwordEncoder;
@@ -64,6 +73,7 @@ public class AuthServiceImpl implements AuthService {
         this.redisTemplate = redisTemplate;
         this.aliOssProperties = aliOssProperties;
         this.loginAttemptUtil = loginAttemptUtil;
+        this.chatConnections = chatConnections;
     }
 
 
@@ -78,6 +88,7 @@ public class AuthServiceImpl implements AuthService {
     private final StringRedisTemplate redisTemplate;
     private final AliOssProperties aliOssProperties;
     private final LoginAttemptUtil loginAttemptUtil;
+    private final ChatConnectionRegistry chatConnections;
 
     /**
      * 用户不存在时也跑一次哈希，避免攻击者通过响应时间判断账号是否存在。
@@ -164,10 +175,13 @@ public class AuthServiceImpl implements AuthService {
             loginAttemptUtil.recordSuccess(usernameKey, lease);
             lease.requireOwned();
             // 数据库原子加一，同时检查账号启用状态。
-            if (authMapper.updateLoginInfo(user) != 1) throw new BizException(ErrorCode.ACCOUNT_DISABLED);
+            if (authMapper.updateLoginInfo(user) != 1) throw new BizException(ErrorCode.LOGIN_FAILED);
             SysUser current = authMapper.findById(user.getId());
             if (current == null || !Integer.valueOf(1).equals(current.getEnabled()))
                 throw new BizException(ErrorCode.ACCOUNT_DISABLED);
+            // 校验旧密码期间发生改密时，禁止用重查得到的新版本签发令牌。
+            if (current.getPasswordVersion() != user.getPasswordVersion())
+                throw new BizException(ErrorCode.LOGIN_FAILED);
             return issueToken(current);
         }
     }
@@ -276,13 +290,45 @@ public class AuthServiceImpl implements AuthService {
         claims.put(JwtClaimsConstant.USER_ID, user.getId());
         claims.put(JwtClaimsConstant.USERNAME, user.getUsername());
         claims.put(JwtClaimsConstant.ROLE, user.getRole());
+        claims.put(JwtClaimsConstant.PASSWORD_VERSION, user.getPasswordVersion());
         String token = JwtUtil.createJWT(jwtProperties.getAdminSecretKey(),
                 jwtProperties.getAdminTtl(), claims);
         return new LoginVO(token, jwtProperties.getAdminTokenName(),
                 jwtProperties.getAdminTtl() / 1000, toUserVO(user));
     }
 
-    /** 用户 + 营养目标拼成前端需要的结构 */
+    /** {@inheritDoc} */
+    @Override
+    public void changePassword(ChangePasswordDTO dto) {
+        Long userId = BaseContext.getCurrentId();
+        Integer version = BaseContext.getPasswordVersion();
+        if (userId == null || version == null) throw new BizException(ErrorCode.PLEASE_LOGIN);
+        if (dto == null || dto.getCurrentPassword() == null || dto.getCurrentPassword().isBlank()) {
+            throw new BizException(ErrorCode.CURRENT_PASSWORD_REQUIRED);
+        }
+        String next = dto.getNewPassword();
+        PasswordUtil.validateNewPassword(next);
+        if (dto.getCurrentPassword().equals(next)) throw new BizException(ErrorCode.PASSWORD_UNCHANGED);
+        if (!redisRateLimiterUtil.allow(RedisKeyConstant.CHANGE_PASSWORD + userId,
+                authSecurityProperties.getPasswordChangePerMinute(), PasswordConstant.CHANGE_WINDOW)) {
+            throw new BizException(ErrorCode.PASSWORD_CHANGE_LIMITED);
+        }
+        SysUser account = authMapper.findById(userId);
+        if (account == null || !Integer.valueOf(1).equals(account.getEnabled())
+                || account.getPasswordVersion() != version) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+        if (!passwordEncoder.matches(dto.getCurrentPassword(), account.getPasswordHash())) {
+            throw new BizException(ErrorCode.CURRENT_PASSWORD_INCORRECT);
+        }
+        // 单条条件更新同时替换密码和版本。并发请求只有一个可以提交，不在哈希期间持有行锁。
+        if (authMapper.changePassword(userId, version, passwordEncoder.encode(next)) != 1) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+        chatConnections.closeOlderSessions(userId, version + 1);
+    }
+
+    /** 合并用户与营养目标，排除密码等敏感字段。 */
     private UserVO toUserVO(SysUser user) {
         UserNutritionTarget target = nutritionTargetMapper.findByUserId(user.getId());
         return UserVO.from(user, target);

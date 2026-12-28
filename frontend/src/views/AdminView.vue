@@ -4,12 +4,21 @@ import { fetchUsers, setUserEnabled, setCoachEnabled, grantAdminRole, fetchOpera
 import { showToast } from '../utils/toast'
 import { askConfirm } from '../utils/confirm'
 import { getUser } from '../api/http'
+import AppDialog from '../components/AppDialog.vue'
+import PasswordChangeForm from '../components/PasswordChangeForm.vue'
 
 const users = ref([])
 const currentUserId = getUser()?.id
 const pending = ref(new Set())
 const keyword = ref('')
 const loading = ref(true)
+const resetTarget = ref(null)
+const resetting = ref(false)
+
+function onPasswordReset() {
+  showToast('已重置 ' + resetTarget.value.username + ' 的密码，该用户需重新登录')
+  resetTarget.value = null
+}
 
 const adminCount = computed(() => users.value.filter((u) => u.role === 'ADMIN').length)
 const enabledCount = computed(() => users.value.filter((u) => u.enabled !== 0).length)
@@ -157,12 +166,29 @@ onBeforeUnmount(() => clearInterval(metricsTimer))
                 <button v-if="user.role !== 'ADMIN'" class="row-action admin-action" type="button"
                         :disabled="user.enabled === 0 || pending.has(user.id)"
                         @click="promoteAdmin(user)">设为管理员</button>
+                <button v-if="user.id !== currentUserId && ['USER', 'COACH'].includes(user.role)"
+                        class="row-action reset-action" type="button"
+                        :disabled="user.enabled !== 1 || pending.has(user.id)"
+                        :title="user.enabled === 0 ? '请先启用该账号' : '重置 ' + user.username + ' 的密码'"
+                        @click="resetTarget = user">重置密码</button>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+    <AppDialog :open="!!resetTarget" title="重置用户密码" icon="lock" :busy="resetting"
+               :subtitle="resetTarget ? '@' + resetTarget.username + ' · ID ' + resetTarget.id : ''"
+               @update:open="resetTarget = null">
+      <PasswordChangeForm v-if="resetTarget" :key="resetTarget.id" :username="resetTarget.username"
+                          :reset-user-id="resetTarget.id" @busy="resetting = $event" @changed="onPasswordReset" />
+      <template #footer>
+        <button type="button" class="btn btn-ghost" :disabled="resetting" @click="resetTarget = null">取消</button>
+        <button type="submit" class="btn" form="reset-password" :disabled="resetting">
+          {{ resetting ? '重置中…' : '确认重置' }}
+        </button>
+      </template>
+    </AppDialog>
   </section>
 </template>
 
@@ -233,6 +259,7 @@ onBeforeUnmount(() => clearInterval(metricsTimer))
 
 .admin-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -251,6 +278,27 @@ onBeforeUnmount(() => clearInterval(metricsTimer))
 }
 
 .row-action:disabled { opacity: .48; cursor: not-allowed; }
+
+.reset-action { color: var(--action); border-color: var(--p-200); }
+
+@media (max-width: 760px) {
+  .admin-table thead { display: none; }
+  .admin-table, .admin-table tbody { display: block; }
+  .admin-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .admin-table td { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .admin-table td:first-child::before { content: 'ID '; }
+  .admin-table td:nth-child(2) { font-weight: 600; }
+  .admin-table td:nth-child(6)::before { content: '最后登录 '; }
+  .admin-table td.actions-cell { width: 100%; min-width: 0; margin-top: 4px; }
+  .admin-actions .row-action { flex: 1 0 42%; min-height: 38px; }
+}
 
 .admin-action { color: #b34426; border-color: #ead1c7; background: #fff5f0; }
 

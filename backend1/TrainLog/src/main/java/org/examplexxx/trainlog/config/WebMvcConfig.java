@@ -36,7 +36,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 // /api/auth/me、/api/auth/profile 需要登录，登录/注册保持放行
                 .addPathPatterns("/admin/**", "/api/training/**", "/api/ai/**", "/api/diet/**",
                         "/api/friends/**", "/api/chat/**", "/api/assistant/**", "/api/achievements/**", "/api/exercises/**", "/api/admin/**", "/api/common/**",
-                        "/api/auth/me", "/api/auth/profile", "/api/auth/avatar", "/api/auth/logout", "/api/coach/**")
+                        "/api/auth/me", "/api/auth/profile", "/api/auth/avatar", "/api/auth/password",
+                        "/api/auth/logout", "/api/coach/**")
                 .excludePathPatterns("/admin/employee/login");
     }
 

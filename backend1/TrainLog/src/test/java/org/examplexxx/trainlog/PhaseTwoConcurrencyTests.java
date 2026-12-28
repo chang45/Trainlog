@@ -11,6 +11,7 @@ import org.examplexxx.trainlog.service.impl.OperationLogServiceImpl;
 import org.examplexxx.trainlog.websocket.ChatConnectionRegistry;
 import org.examplexxx.trainlog.utils.*;
 import org.examplexxx.trainlog.constant.RedisKeyConstant;
+import org.examplexxx.trainlog.constant.JwtClaimsConstant;
 import org.examplexxx.trainlog.properties.AuthSecurityProperties;
 import org.examplexxx.trainlog.result.Result;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,23 @@ class PhaseTwoConcurrencyTests {
         when(s.getUserProperties()).thenReturn(new HashMap<>());
         return s;
     }
+    @Test void passwordChangeClosesOnlyOlderConnectionsOfThatAccount() throws Exception {
+        ChatConnectionRegistry registry = new ChatConnectionRegistry();
+        Session old = session("old"), fresh = session("fresh"), other = session("other");
+        old.getUserProperties().put(JwtClaimsConstant.PASSWORD_VERSION, 0);
+        fresh.getUserProperties().put(JwtClaimsConstant.PASSWORD_VERSION, 1);
+        assertTrue(registry.register(1L, old));
+        assertTrue(registry.register(1L, fresh));
+        assertTrue(registry.register(2L, other));
+        registry.closeOlderSessions(1L, 1);
+        verify(old).close(any(jakarta.websocket.CloseReason.class));
+        verify(fresh, never()).close(any(jakarta.websocket.CloseReason.class));
+        verify(other, never()).close(any(jakarta.websocket.CloseReason.class));
+        registry.broadcast(1L, "after");
+        verify(old.getAsyncRemote(), never()).sendText(anyString(), any(SendHandler.class));
+        verify(fresh.getAsyncRemote()).sendText(eq("after"), any(SendHandler.class));
+    }
+
     @Test void multipleDevicesReceiveAndEachConnectionSerializesSends() {
         ChatConnectionRegistry registry = new ChatConnectionRegistry();
         Session one = session("one"), two = session("two");

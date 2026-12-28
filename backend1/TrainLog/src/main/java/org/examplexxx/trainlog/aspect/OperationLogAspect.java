@@ -9,6 +9,9 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.examplexxx.trainlog.context.BaseContext;
+import org.examplexxx.trainlog.dto.AdminPasswordResetDTO;
+import org.examplexxx.trainlog.dto.ChangePasswordDTO;
+import org.examplexxx.trainlog.dto.LoginDTO;
 import org.examplexxx.trainlog.entity.OperationLog;
 import org.examplexxx.trainlog.result.Result;
 import org.examplexxx.trainlog.service.OperationLogService;
@@ -185,7 +188,8 @@ public class OperationLogAspect {
      * Servlet 对象、文件对象无法安全序列化，直接跳过。
      */
     private boolean isIgnoredArgument(Object arg) {
-        return arg instanceof HttpServletRequest
+        return arg instanceof ChangePasswordDTO || arg instanceof AdminPasswordResetDTO || arg instanceof LoginDTO
+                || arg instanceof HttpServletRequest
                 || arg instanceof HttpServletResponse
                 || arg instanceof MultipartFile;
     }

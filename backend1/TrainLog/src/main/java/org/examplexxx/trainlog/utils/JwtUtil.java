@@ -4,11 +4,18 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import org.examplexxx.trainlog.constant.JwtClaimsConstant;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Map;
 
 public class JwtUtil {
+    /** 旧版令牌未携带版本，仅在账号从未改密时继续有效。 */
+    public static int passwordVersion(Claims claims) {
+        Integer version = claims.get(JwtClaimsConstant.PASSWORD_VERSION, Integer.class);
+        return version == null ? 0 : version;
+    }
+
     /**
      * 生成jwt
      * 使用Hs256算法, 私匙使用固定秘钥

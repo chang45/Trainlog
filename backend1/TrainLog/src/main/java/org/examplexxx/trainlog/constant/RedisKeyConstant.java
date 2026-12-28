@@ -26,6 +26,7 @@ public final class RedisKeyConstant {
 
     /** 登录用户维度限流：auth:login:user:{username} */
     public static final String LOGIN_USER = "auth:login:user:";
+    public static final String CHANGE_PASSWORD = "auth:password:change:";
 
     /** 注册分布式锁：auth:register:lock:{username} */
     public static final String REGISTER_LOCK = "auth:register:lock:";

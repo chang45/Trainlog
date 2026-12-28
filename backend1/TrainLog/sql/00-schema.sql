@@ -144,6 +144,7 @@ CREATE TABLE `sys_user` (
   `created_at` datetime(6) NOT NULL COMMENT '创建时间',
   `last_login_at` datetime(6) DEFAULT NULL COMMENT '最后登录时间',
   `profile_version` int(11) NOT NULL DEFAULT 0,
+  `password_version` int(11) NOT NULL DEFAULT 0 COMMENT '改密后旧登录失效',
   `login_count` int(11) NOT NULL DEFAULT '0' COMMENT '累计登录次数',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_sys_user_username` (`username`)

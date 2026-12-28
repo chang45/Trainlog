@@ -6,6 +6,8 @@ import org.examplexxx.trainlog.exception.BizException;
 import org.examplexxx.trainlog.mapper.AuthMapper;
 import org.examplexxx.trainlog.mapper.CoachMapper;
 import org.examplexxx.trainlog.service.impl.AdminServiceImpl;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +17,8 @@ import static org.mockito.Mockito.*;
 class AdminRoleTests {
     private final AuthMapper users = mock(AuthMapper.class);
     private final CoachMapper coach = mock(CoachMapper.class);
-    private final AdminServiceImpl service = new AdminServiceImpl(users, coach);
+    private final AdminServiceImpl service = new AdminServiceImpl(users, coach,
+            mock(PasswordEncoder.class), mock(ApplicationEventPublisher.class));
 
     @AfterEach
     void clearContext() { BaseContext.clear(); }

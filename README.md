@@ -45,6 +45,7 @@ docker compose up -d --build
 
 > 首次启动会构建后端 jar 与前端 dist，需要几分钟（取决于网络）。
 > MySQL 首次启动会自动建表并导入动作库。已有动作库先执行 `backend1/TrainLog/sql/training_exercise_expansion.sql` 补齐动作，再执行 `backend1/TrainLog/sql/training_exercise_oss.sql` 迁移旧的本地地址。
+> 升级修改密码功能时，已有数据库请先执行 `backend1/TrainLog/sql/password_version_upgrade.sql`，为用户表补充密码版本。脚本可重复执行，新库已包含该字段。登录后点击头像，进入「账号设置 → 修改密码」。新密码需 8 至 64 位，包含英文字母和数字，并与原密码不同。修改成功后所有设备需重新登录。`PUT /api/auth/password` 仅接收 `currentPassword` 和 `newPassword`，确认密码只在页面校验。每个账号每分钟默认最多验证 5 次，可以通过 `app.security.password-change-per-minute` 调整。
 
 教学视频和封面使用私有 OSS。数据库存储不带签名的完整地址，后端通过 `TRAINLOG_OSS_*` 配置生成临时播放链接。部署时需配置对应存储桶的读取权限，管理员上传还需要写入教学视频目录的权限。
 
@@ -80,6 +81,14 @@ npm run dev
 | 训练者 / 教练 | 注册新账号；管理员在用户管理中分配 COACH 角色 | 自行设置 |
 
 > 登录需输入图形验证码（按登录页图片输入）。
+
+### 管理员重置用户密码
+
+使用管理员账号进入「管理后台 → 用户管理」，按用户名或昵称查找账号。点击「重置密码」，核对用户名和编号，输入两次新密码后点击「确认重置」。请私下告知用户新密码，并提醒用户登录后自行修改。
+
+- 仅限已启用的训练者和教练。管理员本人可在「账号设置 → 修改密码」中修改自己的密码。
+- 重置后，目标账号在所有设备上的旧登录凭据立即失效，下一次受保护请求会要求重新登录。管理员的会话保持有效。
+- `PUT /api/admin/users/{id}/password` 仅接收 `newPassword`。密码需 8 至 64 位，包含英文字母和数字。响应和操作日志均不包含密码。已有 `password_version` 字段的数据库无需再次升级。
 
 ## 测试与检查
 

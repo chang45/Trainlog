@@ -8,6 +8,8 @@ public final class ResponseMessageConstant {
 
     // 用户管理
     public static final String USER_STATUS_UPDATED = "已更新用户状态";
+    /** 管理员重置密码成功提示。 */
+    public static final String USER_PASSWORD_RESET = "密码已重置，用户需重新登录";
 
     // 动作与视频
     public static final String EXERCISE_ADDED = "动作已添加";

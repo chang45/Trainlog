@@ -63,7 +63,11 @@ http.interceptors.response.use(
     const url = error.config?.url || ''
     const isAuthEntry = url.includes('/auth/login') || url.includes('/auth/register')
     const isSessionCheck = url.includes('/auth/me')
-    if (status === 401 && !isAuthEntry) {
+    // 改密后重新登录时，旧请求迟到的 401 不能清除新会话。
+    const tokenName = localStorage.getItem(TOKEN_NAME_KEY) || 'admin-token'
+    const activeToken = localStorage.getItem(TOKEN_KEY)
+    const requestToken = error.config?.headers?.get(tokenName)
+    if (status === 401 && !isAuthEntry && activeToken && requestToken === activeToken) {
       clearToken()
       if (!isSessionCheck && !window.location.pathname.startsWith('/login')) {
         window.location.replace('/login')

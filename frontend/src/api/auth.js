@@ -56,6 +56,10 @@ export function updateProfile(payload) {
   return http.put('/auth/profile', payload).then((res) => res.data)
 }
 
+export function changePassword({ currentPassword, newPassword }) {
+  return http.put('/auth/password', { currentPassword, newPassword })
+}
+
 /** 复用通用图片上传接口，再保存到当前用户资料。 */
 export async function uploadAvatar(file, profileVersion) {
   const data = new FormData()

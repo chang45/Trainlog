@@ -15,6 +15,9 @@ public class AuthSecurityProperties {
     /** 同一 IP 每分钟最多登录尝试次数 */
     private int loginPerMinute = 10;
 
+    /** 同一账号每分钟最多验证当前密码的次数。 */
+    private int passwordChangePerMinute = 5;
+
     /** 同一 IP 每分钟最多注册次数 */
     private int registerPerMinute = 5;
 

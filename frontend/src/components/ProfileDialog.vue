@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { updateProfile, uploadAvatar } from '../api/auth'
+import PasswordChangeForm from './PasswordChangeForm.vue'
 import AppDialog from './AppDialog.vue'
 import AppIcon from './AppIcon.vue'
 import { showToast } from '../utils/toast'
@@ -10,7 +11,10 @@ const props = defineProps({
   user: { type: Object, default: null }
 })
 
-const emit = defineEmits(['update:open', 'saved'])
+const emit = defineEmits(['update:open', 'saved', 'password-changed'])
+const passwordMode = ref(false)
+const changingPassword = ref(false)
+const busy = computed(() => saving.value || uploadingAvatar.value || changingPassword.value)
 
 const form = reactive({
   heightCm: '',
@@ -94,6 +98,7 @@ const bmiText = computed(() => {
 })
 
 function reset() {
+  passwordMode.value = false
   profileVersion.value = props.user?.profileVersion ?? null
   form.heightCm = props.user?.heightCm ?? ''
   form.weightKg = props.user?.weightKg ?? ''
@@ -110,7 +115,7 @@ watch(
 )
 
 function close() {
-  if (saving.value || uploadingAvatar.value) return
+  if (busy.value) return
   emit('update:open', false)
 }
 
@@ -160,13 +165,23 @@ async function submit() {
 <template>
   <AppDialog
     :open="open"
-    title="完善个人资料"
-    subtitle="补全身高体重、年龄和性别，训练消耗和新陈代谢推算会更准。"
-    icon="user"
-    :busy="saving || uploadingAvatar"
+    title="账号设置"
+    :subtitle="user?.username"
+    :icon="passwordMode ? 'lock' : 'user'"
+    :busy="busy"
     @update:open="close"
   >
-    <form @submit.prevent="submit">
+    <div class="profile-tabs" role="group" aria-label="账号设置">
+      <button type="button" :aria-pressed="!passwordMode" :disabled="busy" @click="passwordMode = false">
+        <AppIcon name="user" :size="16" />个人资料
+      </button>
+      <button type="button" :aria-pressed="passwordMode" :disabled="busy" @click="passwordMode = true">
+        <AppIcon name="lock" :size="16" />修改密码
+      </button>
+    </div>
+    <PasswordChangeForm v-if="passwordMode && open" :username="user?.username"
+      @busy="changingPassword = $event" @changed="emit('password-changed')" />
+    <form v-else-if="!passwordMode" @submit.prevent="submit">
       <div class="profile-avatar-picker">
         <span class="avatar profile-avatar-preview">
           <img v-if="user?.avatarUrl" :src="user.avatarUrl" alt="" />
@@ -244,10 +259,19 @@ async function submit() {
     </form>
 
     <template #footer>
-      <button class="btn btn-ghost" type="button" :disabled="saving" @click="close">稍后填写</button>
-      <button class="btn" type="button" :disabled="saving" @click="submit">
+      <button class="btn btn-ghost" type="button" :disabled="busy" @click="close">取消</button>
+      <button v-if="passwordMode" class="btn" type="submit" form="change-password" :disabled="busy">
+        {{ changingPassword ? '修改中…' : '确认修改' }}
+      </button>
+      <button v-else class="btn" type="button" :disabled="busy" @click="submit">
         {{ saving ? '保存中' : '保存资料' }}
       </button>
     </template>
   </AppDialog>
 </template>
+
+<style scoped>
+.profile-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--surface-selected);border-radius:12px;margin-bottom:18px}
+.profile-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:39px;font-weight:600;font-size:14px;color:var(--text-2);background:transparent;border:1px solid transparent;border-radius:9px}
+.profile-tabs button[aria-pressed=true]{background:var(--surface);color:var(--action);border-color:var(--border);box-shadow:0 2px 5px #142c2110}
+</style>

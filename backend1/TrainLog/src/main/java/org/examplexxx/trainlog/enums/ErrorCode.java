@@ -31,11 +31,18 @@ public enum ErrorCode {
     // ==================== 认证 / 登录 / 注册 ====================
     USERNAME_REQUIRED(400, "请输入用户名"),
     PASSWORD_REQUIRED(400, "请输入密码"),
+    CURRENT_PASSWORD_REQUIRED(400, "请输入当前密码"),
+    CURRENT_PASSWORD_INCORRECT(400, "当前密码不正确"),
+    NEW_PASSWORD_INVALID(400, "新密码需 8 至 64 位，且包含英文字母和数字"),
+    PASSWORD_UNCHANGED(400, "新密码不能与当前密码相同"),
+    PASSWORD_CHANGE_LIMITED(429, "修改密码过于频繁，请稍后再试"),
     CAPTCHA_INVALID(400, "验证码错误或已失效，请刷新后重试"),
     LOGIN_FAILED(401, "用户名或密码错误"),
     ACCOUNT_DISABLED(403, "该账号已被禁用"),
     FORBIDDEN(403, "没有操作权限"),
     ADMIN_SELF_OPERATION(400, "不能修改自己的账号权限或启用状态"),
+    /** 管理员不能重置自己或其他管理员的密码。 */
+    ADMIN_PASSWORD_RESET_FORBIDDEN(403, "只能重置训练者或教练的密码"),
     COACH_RELATION_REQUIRED(403, "教练关系不存在或授权已取消"),
     COACH_INVITATION_INVALID(409, "邀请已处理或已过期"),
     COACH_ALREADY_BOUND(409, "学员已绑定教练"),

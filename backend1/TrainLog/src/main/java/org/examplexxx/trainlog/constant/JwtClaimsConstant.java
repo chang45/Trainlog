@@ -8,6 +8,7 @@ public class JwtClaimsConstant {
 
     /** 角色：USER / ADMIN */
     public static final String ROLE = "role";
+    public static final String PASSWORD_VERSION = "passwordVersion";
     public static final String NAME = "name";
 
 }

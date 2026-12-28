@@ -74,6 +74,7 @@ app:
   security:
     captcha-per-minute: 20
     login-per-minute: 10
+    password-change-per-minute: 5
     register-per-minute: 5
     register-per-hour: 3
     max-failures: 5
