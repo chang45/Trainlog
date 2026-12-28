@@ -17,9 +17,17 @@ public enum TrainingType {
     LEG("STRENGTH", "腿部训练"),
     ABS("STRENGTH", "腹部训练"),
     HIPS("STRENGTH", "臀部训练"),
+    ARM("STRENGTH", "手臂训练"),
     INCLINE("CARDIO", "爬坡"),
     CYCLING("CARDIO", "骑车"),
-    RUNNING("CARDIO", "跑步");
+    RUNNING("CARDIO", "跑步"),
+    WALKING("CARDIO", "步行"),
+    JUMP_ROPE("CARDIO", "跳绳"),
+    ROWING("CARDIO", "划船机"),
+    ELLIPTICAL("CARDIO", "椭圆机"),
+    SWIMMING("CARDIO", "游泳"),
+    AEROBICS("CARDIO", "有氧操"),
+    HIIT("CARDIO", "间歇训练");
 
     private final String category;
     private final String label;

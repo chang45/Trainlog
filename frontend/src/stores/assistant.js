@@ -1,214 +1,222 @@
 import { computed, ref } from 'vue'
-import {
-  askAssistant,
-  clearAssistantHistory,
-  fetchAssistantHistory,
-  fetchAssistantMessage,
-  streamAssistantMessage
-} from '../api/assistant'
+import { askAssistant, clearAssistantHistory, fetchAssistantHistory, fetchAssistantMessage, streamAssistantMessage,
+  fetchAssistantConversations, createAssistantConversation, deleteAssistantConversation, stopAssistantMessage, retryAssistantMessage } from '../api/assistant'
 import { TOKEN_KEY } from '../api/http'
 import { createAssistantPlayback } from '../utils/assistantPlayback'
+import { showToast } from '../utils/toast'
 
-/**
- * AI 助手对话状态（模块级单例）。
- *
- * 放在模块作用域而不是组件里：切换页面导致 AssistantView 卸载时，
- * 提交和流式读取仍在继续，回来能看到进度和最终结果。
- */
-const messages = ref([])
+// Module-level state survives route changes; the server owns the generation job.
+const conversations = ref([])
+const selectedId = ref(null)
+const cache = ref({})
 const sending = ref(false)
+const stopping = ref(false)
 const loaded = ref(false)
 const pendingStartedAt = ref(0)
-
-/** 有正文的生成中消息直接显示；尚无正文时才显示等待动画。 */
-const visibleMessages = computed(() =>
-  messages.value.filter((message) => message.status !== 'PENDING' || Boolean(message.content))
-)
-
-let loadingPromise = null
-let ownerToken
-let sessionVersion = 0
-let activeController = null
-let activePlayback = null
+const pendingId = ref(null)
+const activeConversationId = ref(null)
+const messages = computed(() => cache.value[selectedId.value] || [])
+const visibleMessages = computed(() => messages.value.filter(m => m.status !== 'SUPERSEDED' && (m.status !== 'PENDING' || Boolean(m.content))))
+const selectedSending = computed(() => sending.value && String(activeConversationId.value) === String(selectedId.value))
+const terminal = status => ['DONE', 'FAILED', 'STOPPED', 'SUPERSEDED'].includes(status)
+let ownerToken, version = 0, initPromise = null, activeController = null, activePlayback = null
+let initialized = false, historyRequest = 0
 
 function ensureSession() {
   const token = localStorage.getItem(TOKEN_KEY)
   if (ownerToken !== token) {
-    ownerToken = token
-    sessionVersion++
-    activeController?.abort()
-    activeController = null
-    activePlayback?.cancel()
-    activePlayback = null
-    loadingPromise = null
-    messages.value = []
-    loaded.value = false
-    sending.value = false
-    pendingStartedAt.value = 0
+    ownerToken = token; version++; historyRequest++
+    activeController?.abort(); activePlayback?.cancel()
+    activeController = null; activePlayback = null; initPromise = null; initialized = false
+    conversations.value = []; selectedId.value = null; cache.value = {}; sending.value = false; stopping.value = false
+    loaded.value = false; pendingStartedAt.value = 0; pendingId.value = null; activeConversationId.value = null
   }
-  return sessionVersion
+  return version
 }
-
-function isCurrent(version) {
-  return version === sessionVersion && ownerToken === localStorage.getItem(TOKEN_KEY)
+const isCurrent = v => v === version && ownerToken === localStorage.getItem(TOKEN_KEY)
+const same = (a, b) => a != null && b != null && String(a) === String(b)
+function upsert(thread, message) {
+  const rows = cache.value[thread] || []
+  const index = rows.findIndex(m => same(m.id, message.id))
+  if (index < 0) cache.value[thread] = [...rows, message].sort((a,b) => Number(a.id)-Number(b.id))
+  else cache.value[thread] = rows.map((m,i) => i === index ? message : m)
 }
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-function upsertMessage(message) {
-  const index = messages.value.findIndex(item => item.id === message.id)
-  if (index < 0) messages.value.push(message)
-  else messages.value[index] = message
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms))
-}
-
-/**
- * 订阅同一条已持久化的消息；断线后重连获取完整快照，不重复提交问题。
- */
-async function followMessage(messageId, version, timeoutMs = 160000) {
+async function followMessage(id, thread, v) {
   const controller = new AbortController()
-  const playback = createAssistantPlayback(
-    messages.value.find(message => message.id === messageId),
-    upsertMessage,
-    () => isCurrent(version)
-  )
-  activePlayback = playback
-  activeController = controller
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+  const playback = createAssistantPlayback((cache.value[thread] || []).find(m => same(m.id,id)), m => upsert(thread,m), () => isCurrent(v))
+  activeController = controller; activePlayback = playback
+  const timer = setTimeout(() => controller.abort(),160000)
   try {
-    while (!controller.signal.aborted && isCurrent(version)) {
+    while (!controller.signal.aborted && isCurrent(v)) {
       try {
-        const reply = await streamAssistantMessage(messageId, snapshot => {
-          if (isCurrent(version) && snapshot.id === messageId) playback.offer(snapshot)
-        }, controller.signal)
-        await playback.finish(reply)
-        return reply
-      } catch (error) {
-        if (!isCurrent(version) || controller.signal.aborted) break
-        if (error.status === 401 || error.status === 403 || error.status === 404) throw error
-        // 连接中断后先核对最终状态，再重新订阅，避免漏掉已结束的回复。
+        const reply = await streamAssistantMessage(id, m => { if (isCurrent(v) && same(m.id,id)) playback.offer(m) }, controller.signal)
+        await playback.finish(reply); return reply
+      } catch (e) {
+        if (!isCurrent(v) || controller.signal.aborted) break
+        if ([401,403,404].includes(e.status)) throw e
         try {
-          const snapshot = await fetchAssistantMessage(messageId)
-          if (isCurrent(version) && snapshot) {
+          const snapshot = await fetchAssistantMessage(id)
+          if (isCurrent(v) && snapshot) {
             playback.offer(snapshot)
-            if (snapshot.status === 'DONE' || snapshot.status === 'FAILED') {
-              await playback.finish(snapshot)
-              return snapshot
-            }
+            if (terminal(snapshot.status)) { await playback.finish(snapshot); return snapshot }
           }
-        } catch (error) {
-          if (error.status === 401 || error.status === 403 || error.status === 404) throw error
-        }
+        } catch(e) { if ([401,403,404].includes(e.status)) throw e }
         await sleep(1000)
       }
     }
     throw new Error('连接超时，回复仍可在历史对话中恢复')
   } finally {
-    window.clearTimeout(timer)
-    playback.cancel({ flush: true })
-    if (activePlayback === playback) activePlayback = null
+    clearTimeout(timer); playback.cancel({flush:true})
     if (activeController === controller) activeController = null
+    if (activePlayback === playback) activePlayback = null
   }
 }
 
-async function loadHistory(limit = 50) {
-  const version = ensureSession()
-  if (loaded.value) {
-    return
-  }
-  if (loadingPromise) {
-    return loadingPromise
-  }
+async function refreshConversations(v = ensureSession()) {
+  const rows = await fetchAssistantConversations()
+  if (isCurrent(v)) conversations.value = rows || []
+}
+async function recoverBackground() {
+  const v = ensureSession()
+  if (initialized) return
+  if (initPromise) return initPromise
   const promise = (async () => {
     try {
-      const list = await fetchAssistantHistory(limit)
-      if (!isCurrent(version)) return
-      messages.value = list || []
-      loaded.value = true
-      const pending = messages.value.find(message => message.status === 'PENDING')
-      if (pending && !sending.value) void resumePending(pending, version)
-    } finally {
-      if (isCurrent(version)) loadingPromise = null
-    }
+      await refreshConversations(v)
+      if (!isCurrent(v)) return
+      initialized = true
+      const current = conversations.value.find(c => c.pendingMessageId != null)
+      if (current && !sending.value) {
+        sending.value = true; activeConversationId.value = current.id; pendingId.value = current.pendingMessageId; pendingStartedAt.value = Date.now()
+        void track(current.pendingMessageId,current.id,v)
+      }
+    } finally { if (isCurrent(v)) initPromise = null }
   })()
-  loadingPromise = promise
+  initPromise = promise
   return promise
 }
-
-// 刷新页面后也重新跟踪服务端进行中的任务。
-async function resumePending(pending, version) {
-  sending.value = true
-  pendingStartedAt.value = Date.parse(pending.createdAt) || Date.now()
+async function selectConversation(id, limit=100) {
+  const v = ensureSession(), request = ++historyRequest
+  selectedId.value = id; loaded.value = false
   try {
-    const reply = await followMessage(pending.id, version)
-    if (isCurrent(version)) upsertMessage(reply)
-  } catch {
-    if (isCurrent(version)) loaded.value = false
-  } finally {
-    if (isCurrent(version)) { sending.value = false; pendingStartedAt.value = 0 }
-  }
+    const list = await fetchAssistantHistory(limit,id)
+    if (!isCurrent(v) || request !== historyRequest) return
+    const existing = new Map((cache.value[id] || []).map(m => [String(m.id),m]))
+    const rows = (list || []).map(row => {
+      const old = existing.get(String(row.id)); existing.delete(String(row.id))
+      return old && row.status === 'PENDING' && (terminal(old.status) || (old.content || '').length > (row.content || '').length) ? old : row
+    })
+    // Keep newer placeholder/deltas if the history snapshot arrived before them.
+    const maxId = Math.max(0,...rows.map(m => Number(m.id)))
+    for (const row of existing.values()) if (Number(row.id) > maxId) rows.push(row)
+    cache.value[id] = rows.sort((a,b)=>Number(a.id)-Number(b.id)); loaded.value = true
+    const pending = rows.find(m => m.status === 'PENDING')
+    if (pending && !sending.value) {
+      sending.value = true; activeConversationId.value = id; pendingId.value = pending.id
+      pendingStartedAt.value = Date.parse(pending.createdAt) || Date.now()
+      void track(pending.id,id,v)
+    }
+  } catch(e) { if (isCurrent(v) && request === historyRequest) { loaded.value = false; throw e } }
+}
+async function newConversation() {
+  const v = ensureSession(), created = await createAssistantConversation()
+  if (!isCurrent(v)) return
+  conversations.value = [created,...conversations.value.filter(c => !same(c.id,created.id))]
+  await selectConversation(created.id)
+}
+async function loadHistory(_limit=100, preferredId=null) {
+  const v = ensureSession()
+  await recoverBackground()
+  if (!isCurrent(v)) return
+  const chosen = conversations.value.find(c => same(c.id,preferredId)) || conversations.value.find(c => same(c.id,selectedId.value)) || conversations.value[0]
+  if (chosen) await selectConversation(chosen.id)
+  else await newConversation()
 }
 
-async function send(question) {
-  const version = ensureSession()
-  const content = (question || '').trim()
-  if (!content || sending.value) return null
-  if (!loaded.value) await loadHistory()
-  if (!isCurrent(version) || sending.value) return null
-
-  sending.value = true
-  pendingStartedAt.value = Date.now()
-
+async function track(id,thread,v) {
   try {
-    const created = await askAssistant(content)
-    if (!isCurrent(version)) return null
-
-    // 用户消息立即显示
-    if (created?.userMessage) {
-      upsertMessage(created.userMessage)
-    }
-
-    if (!created?.messageId) {
-      return null
-    }
-
-    upsertMessage({ id: created.messageId, role: 'ASSISTANT', content: '', status: 'PENDING' })
-    const reply = await followMessage(created.messageId, version)
-    if (!isCurrent(version)) return null
-    upsertMessage(reply)
-
-    if (reply.status === 'FAILED') {
-      throw new Error('生成未完成，请查看已返回的内容')
+    const reply = await followMessage(id,thread,v)
+    if (!isCurrent(v)) return null
+    upsert(thread,reply)
+    if (reply.status === 'DONE') {
+      if (window.location.pathname !== '/assistant' || !same(selectedId.value,thread)) showToast('AI 助手已完成回复，返回助手即可查看')
+      window.dispatchEvent(new Event('trainlog-notifications-updated'))
     }
     return reply
-  } catch (error) {
-    if (isCurrent(version)) loaded.value = false
-    throw error
+  } catch(error) {
+    if (isCurrent(v)) {
+      // A reconnect on the next visit is safe; never submit the question twice.
+      initialized = false
+      if (same(selectedId.value,thread)) loaded.value = false
+      if (window.location.pathname === '/assistant') showToast(error.message || '连接中断，返回会话可继续查看','error')
+    }
+    return null
   } finally {
-    if (isCurrent(version)) { sending.value = false; pendingStartedAt.value = 0 }
+    if (isCurrent(v)) {
+      sending.value = false; stopping.value = false; pendingId.value = null; activeConversationId.value = null; pendingStartedAt.value = 0
+      void refreshConversations(v).catch(()=>{})
+    }
   }
 }
-
+async function submit(question, retryId=null) {
+  const v = ensureSession()
+  if (sending.value || !selectedId.value) return null
+  const thread = selectedId.value
+  sending.value = true; activeConversationId.value = thread; pendingStartedAt.value = Date.now()
+  try {
+    const created = retryId != null ? await retryAssistantMessage(retryId) : await askAssistant(question,thread)
+    if (!isCurrent(v)) return null
+    if (retryId != null) {
+      const old = (cache.value[thread] || []).find(m => same(m.id,retryId))
+      if (old) upsert(thread,{...old,status:'SUPERSEDED'})
+    }
+    if (created?.userMessage) upsert(thread,created.userMessage)
+    if (!created?.messageId) throw new Error('未收到生成任务编号')
+    pendingId.value = created.messageId
+    upsert(thread,{id:created.messageId,conversationId:thread,role:'ASSISTANT',content:'',status:'PENDING'})
+    void refreshConversations(v).catch(()=>{})
+    return await track(created.messageId,thread,v)
+  } catch(e) {
+    if (isCurrent(v)) { sending.value=false; activeConversationId.value=null; pendingId.value=null; pendingStartedAt.value=0; initialized=false }
+    throw e
+  }
+}
+async function send(question) {
+  const content = String(question || '').trim()
+  if (!content || sending.value) return null
+  if (!selectedId.value) await loadHistory()
+  return submit(content)
+}
+const retry = id => submit(null,id)
+async function stop() {
+  const v = ensureSession()
+  if (!sending.value || !pendingId.value || stopping.value) return
+  stopping.value=true
+  try { await stopAssistantMessage(pendingId.value) } finally { if (isCurrent(v)) stopping.value=false }
+}
 async function clear() {
-  const version = ensureSession()
-  if (sending.value) return
-  await clearAssistantHistory()
-  if (!isCurrent(version)) return
-  messages.value = []
-  loaded.value = true
+  const v=ensureSession(), id=selectedId.value
+  if (selectedSending.value || !id) return
+  await clearAssistantHistory(id)
+  if (isCurrent(v)) cache.value[id]=[]
+}
+async function removeConversation(id) {
+  const v=ensureSession()
+  await deleteAssistantConversation(id)
+  if (!isCurrent(v)) return
+  delete cache.value[id]; conversations.value=conversations.value.filter(c=>!same(c.id,id))
+  if (same(selectedId.value,id)) {
+    selectedId.value=null
+    if (conversations.value.length) await selectConversation(conversations.value[0].id)
+    else await newConversation()
+  }
 }
 
 export function useAssistant() {
   ensureSession()
-  return {
-    messages,
-    visibleMessages,
-    sending,
-    loaded,
-    pendingStartedAt,
-    loadHistory,
-    send,
-    clear
-  }
+  return { conversations, selectedId, messages, visibleMessages, sending, selectedSending, stopping, pendingId,
+    activeConversationId, loaded, pendingStartedAt, loadHistory, recoverBackground, selectConversation, newConversation,
+    send, retry, stop, clear, removeConversation }
 }

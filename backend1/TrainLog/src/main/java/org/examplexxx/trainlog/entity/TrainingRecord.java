@@ -48,6 +48,10 @@ public class TrainingRecord {
 
     /** 消耗热量（千卡） */
     private Integer calories;
+    private String calorieStatus;
+    private String calorieSource;
+    private String calorieJobId;
+    private Integer calorieAttempts;
 
     /** 主观强度 RPE 1-10 */
     private Integer intensity;

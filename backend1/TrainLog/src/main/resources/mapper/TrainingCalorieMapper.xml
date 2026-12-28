@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.TrainingCalorieMapper">
+    <!-- 持久化任务：只有提交成功的训练记录才可被其他线程扫描。 -->
+    <select id="due" resultType="org.examplexxx.trainlog.entity.TrainingRecord">
+        SELECT id, calorie_job_id, calorie_attempts FROM training_record
+        WHERE calorie_status IN ('PENDING','PROCESSING')
+          AND calorie_available_at &lt;= CURRENT_TIMESTAMP(6)
+          AND calorie_attempts &lt; #{maxAttempts}
+        ORDER BY calorie_available_at, id LIMIT #{limit}
+    </select>
+    <!-- 多实例原子抢占，attempt 与 jobId 一起作为写回栅栏。 -->
+    <update id="claim">
+        UPDATE training_record
+        SET calorie_status = 'PROCESSING', calorie_attempts = calorie_attempts + 1,
+            calorie_available_at = DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL #{leaseSeconds} SECOND)
+        WHERE id = #{id} AND calorie_job_id = #{jobId} AND calorie_attempts = #{attempts}
+          AND calorie_attempts &lt; #{maxAttempts}
+          AND calorie_status IN ('PENDING','PROCESSING')
+          AND calorie_available_at &lt;= CURRENT_TIMESTAMP(6)
+    </update>
+    <select id="claimed" resultType="org.examplexxx.trainlog.entity.TrainingRecord">
+        SELECT * FROM training_record WHERE id = #{id} AND calorie_job_id = #{jobId}
+          AND calorie_attempts = #{attempt} AND calorie_status = 'PROCESSING'
+          AND calorie_available_at &gt; CURRENT_TIMESTAMP(6)
+    </select>
+    <update id="complete">
+        UPDATE training_record
+        SET calories = #{calories}, calorie_source = #{source}, calorie_status = 'READY',
+            calorie_available_at = NULL, calorie_job_id = NULL
+        WHERE id = #{id} AND calorie_job_id = #{jobId} AND calorie_attempts = #{attempt}
+          AND calorie_status = 'PROCESSING' AND calorie_available_at &gt; CURRENT_TIMESTAMP(6)
+    </update>
+    <update id="fail">
+        UPDATE training_record
+        SET calorie_status = CASE WHEN calorie_attempts &gt;= #{maxAttempts} THEN 'FAILED' ELSE 'PENDING' END,
+            calorie_available_at = CASE WHEN calorie_attempts &gt;= #{maxAttempts} THEN NULL
+                ELSE DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL #{delaySeconds} SECOND) END
+        WHERE id = #{id} AND calorie_job_id = #{jobId} AND calorie_attempts = #{attempt}
+          AND calorie_status = 'PROCESSING' AND calorie_available_at &gt; CURRENT_TIMESTAMP(6)
+    </update>
+    <update id="failExpired">
+        UPDATE training_record SET calorie_status = 'FAILED', calorie_available_at = NULL
+        WHERE calorie_status = 'PROCESSING' AND calorie_attempts &gt;= #{maxAttempts}
+          AND calorie_available_at &lt;= CURRENT_TIMESTAMP(6)
+    </update>
+</mapper>

@@ -1,0 +1,10 @@
+flowchart LR
+    FE[Vue components/views] --> API[frontend/api]
+    API -.HTTP.-> CTRL[controller/interceptor]
+    CTRL --> SVC[service / impl]
+    SVC --> DTO[entity/dto/vo/enums]
+    SVC --> MAP[mapper/XML]
+    SVC --> EXT[utils/mq]
+    MAP --> DTO
+    MQ[mq consumer/task] --> SVC
+    CTRL -.禁止.-> MAP

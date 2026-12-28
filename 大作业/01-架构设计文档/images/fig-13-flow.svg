@@ -1,0 +1,110 @@
+<svg width="428pt" height="450pt"
+ viewBox="0.00 0.00 428.00 450.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 432.4)">
+<title>G</title>
+<!-- FE -->
+<g id="node1" class="node">
+<title>FE</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M189.6,-414.4C189.6,-414.4 20.64,-414.4 20.64,-414.4 14.64,-414.4 8.64,-408.4 8.64,-402.4 8.64,-402.4 8.64,-390.4 8.64,-390.4 8.64,-384.4 14.64,-378.4 20.64,-378.4 20.64,-378.4 189.6,-378.4 189.6,-378.4 195.6,-378.4 201.6,-384.4 201.6,-390.4 201.6,-390.4 201.6,-402.4 201.6,-402.4 201.6,-408.4 195.6,-414.4 189.6,-414.4"/>
+<text xml:space="preserve" text-anchor="middle" x="105.12" y="-391.9" font-family="Microsoft YaHei" font-size="15.00">Vue components/views</text>
+</g>
+<!-- API -->
+<g id="node2" class="node">
+<title>API</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M156.12,-341.4C156.12,-341.4 54.12,-341.4 54.12,-341.4 48.12,-341.4 42.12,-335.4 42.12,-329.4 42.12,-329.4 42.12,-317.4 42.12,-317.4 42.12,-311.4 48.12,-305.4 54.12,-305.4 54.12,-305.4 156.12,-305.4 156.12,-305.4 162.12,-305.4 168.12,-311.4 168.12,-317.4 168.12,-317.4 168.12,-329.4 168.12,-329.4 168.12,-335.4 162.12,-341.4 156.12,-341.4"/>
+<text xml:space="preserve" text-anchor="middle" x="105.12" y="-318.9" font-family="Microsoft YaHei" font-size="15.00">frontend/api</text>
+</g>
+<!-- FE&#45;&gt;API -->
+<g id="edge1" class="edge">
+<title>FE&#45;&gt;API</title>
+<path fill="none" stroke="#57738d" d="M105.12,-377.85C105.12,-369.51 105.12,-359.38 105.12,-350.18"/>
+<polygon fill="#57738d" stroke="#57738d" points="107.57,-350.26 105.12,-343.26 102.67,-350.26 107.57,-350.26"/>
+</g>
+<!-- CTRL -->
+<g id="node3" class="node">
+<title>CTRL</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M198.24,-255C198.24,-255 12,-255 12,-255 6,-255 0,-249 0,-243 0,-243 0,-231 0,-231 0,-225 6,-219 12,-219 12,-219 198.24,-219 198.24,-219 204.24,-219 210.24,-225 210.24,-231 210.24,-231 210.24,-243 210.24,-243 210.24,-249 204.24,-255 198.24,-255"/>
+<text xml:space="preserve" text-anchor="middle" x="105.12" y="-232.5" font-family="Microsoft YaHei" font-size="15.00">controller/interceptor</text>
+</g>
+<!-- API&#45;&gt;CTRL -->
+<g id="edge2" class="edge">
+<title>API&#45;&gt;CTRL</title>
+<path fill="none" stroke="#57738d" stroke-dasharray="5,2" d="M105.12,-304.91C105.12,-293.03 105.12,-277.11 105.12,-263.78"/>
+<polygon fill="#57738d" stroke="#57738d" points="107.57,-263.98 105.12,-256.98 102.67,-263.98 107.57,-263.98"/>
+<text xml:space="preserve" text-anchor="middle" x="120.12" y="-276.6" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">HTTP</text>
+</g>
+<!-- SVC -->
+<g id="node4" class="node">
+<title>SVC</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M287.4,-182C287.4,-182 168.84,-182 168.84,-182 162.84,-182 156.84,-176 156.84,-170 156.84,-170 156.84,-158 156.84,-158 156.84,-152 162.84,-146 168.84,-146 168.84,-146 287.4,-146 287.4,-146 293.4,-146 299.4,-152 299.4,-158 299.4,-158 299.4,-170 299.4,-170 299.4,-176 293.4,-182 287.4,-182"/>
+<text xml:space="preserve" text-anchor="middle" x="228.12" y="-159.5" font-family="Microsoft YaHei" font-size="15.00">service / impl</text>
+</g>
+<!-- CTRL&#45;&gt;SVC -->
+<g id="edge3" class="edge">
+<title>CTRL&#45;&gt;SVC</title>
+<path fill="none" stroke="#57738d" d="M135.52,-218.45C152.08,-208.89 172.72,-196.98 190.31,-186.83"/>
+<polygon fill="#57738d" stroke="#57738d" points="191.49,-188.97 196.33,-183.35 189.04,-184.73 191.49,-188.97"/>
+</g>
+<!-- MAP -->
+<g id="node6" class="node">
+<title>MAP</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M147.84,-109C147.84,-109 62.4,-109 62.4,-109 56.4,-109 50.4,-103 50.4,-97 50.4,-97 50.4,-85 50.4,-85 50.4,-79 56.4,-73 62.4,-73 62.4,-73 147.84,-73 147.84,-73 153.84,-73 159.84,-79 159.84,-85 159.84,-85 159.84,-97 159.84,-97 159.84,-103 153.84,-109 147.84,-109"/>
+<text xml:space="preserve" text-anchor="middle" x="105.12" y="-86.5" font-family="Microsoft YaHei" font-size="15.00">mapper/XML</text>
+</g>
+<!-- CTRL&#45;&gt;MAP -->
+<g id="edge9" class="edge">
+<title>CTRL&#45;&gt;MAP</title>
+<path fill="none" stroke="#57738d" stroke-dasharray="5,2" d="M105.12,-218.63C105.12,-193.55 105.12,-147.01 105.12,-117.87"/>
+<polygon fill="#57738d" stroke="#57738d" points="107.57,-117.94 105.12,-110.94 102.67,-117.94 107.57,-117.94"/>
+<text xml:space="preserve" text-anchor="middle" x="114.12" y="-160.4" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">禁止</text>
+</g>
+<!-- DTO -->
+<g id="node5" class="node">
+<title>DTO</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M286.64,-36C286.64,-36 125.6,-36 125.6,-36 119.6,-36 113.6,-30 113.6,-24 113.6,-24 113.6,-12 113.6,-12 113.6,-6 119.6,0 125.6,0 125.6,0 286.64,0 286.64,0 292.64,0 298.64,-6 298.64,-12 298.64,-12 298.64,-24 298.64,-24 298.64,-30 292.64,-36 286.64,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="206.12" y="-13.5" font-family="Microsoft YaHei" font-size="15.00">entity/dto/vo/enums</text>
+</g>
+<!-- SVC&#45;&gt;DTO -->
+<g id="edge4" class="edge">
+<title>SVC&#45;&gt;DTO</title>
+<path fill="none" stroke="#57738d" d="M246.47,-145.62C263.13,-129.83 285.12,-109 285.12,-109 285.12,-109 285.12,-73 285.12,-73 285.12,-73 260.31,-56.04 238.49,-41.13"/>
+<polygon fill="#57738d" stroke="#57738d" points="239.96,-39.16 232.8,-37.24 237.2,-43.21 239.96,-39.16"/>
+</g>
+<!-- SVC&#45;&gt;MAP -->
+<g id="edge5" class="edge">
+<title>SVC&#45;&gt;MAP</title>
+<path fill="none" stroke="#57738d" d="M197.72,-145.45C181.16,-135.89 160.52,-123.98 142.93,-113.83"/>
+<polygon fill="#57738d" stroke="#57738d" points="144.2,-111.73 136.91,-110.35 141.75,-115.97 144.2,-111.73"/>
+</g>
+<!-- EXT -->
+<g id="node7" class="node">
+<title>EXT</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M262.2,-109C262.2,-109 194.04,-109 194.04,-109 188.04,-109 182.04,-103 182.04,-97 182.04,-97 182.04,-85 182.04,-85 182.04,-79 188.04,-73 194.04,-73 194.04,-73 262.2,-73 262.2,-73 268.2,-73 274.2,-79 274.2,-85 274.2,-85 274.2,-97 274.2,-97 274.2,-103 268.2,-109 262.2,-109"/>
+<text xml:space="preserve" text-anchor="middle" x="228.12" y="-86.5" font-family="Microsoft YaHei" font-size="15.00">utils/mq</text>
+</g>
+<!-- SVC&#45;&gt;EXT -->
+<g id="edge6" class="edge">
+<title>SVC&#45;&gt;EXT</title>
+<path fill="none" stroke="#57738d" d="M228.12,-145.45C228.12,-137.11 228.12,-126.98 228.12,-117.78"/>
+<polygon fill="#57738d" stroke="#57738d" points="230.57,-117.86 228.12,-110.86 225.67,-117.86 230.57,-117.86"/>
+</g>
+<!-- MAP&#45;&gt;DTO -->
+<g id="edge7" class="edge">
+<title>MAP&#45;&gt;DTO</title>
+<path fill="none" stroke="#57738d" d="M130.09,-72.45C143.44,-63.06 160.03,-51.4 174.3,-41.37"/>
+<polygon fill="#57738d" stroke="#57738d" points="175.54,-43.5 179.85,-37.47 172.72,-39.49 175.54,-43.5"/>
+</g>
+<!-- MQ -->
+<g id="node8" class="node">
+<title>MQ</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M380.04,-255C380.04,-255 244.2,-255 244.2,-255 238.2,-255 232.2,-249 232.2,-243 232.2,-243 232.2,-231 232.2,-231 232.2,-225 238.2,-219 244.2,-219 244.2,-219 380.04,-219 380.04,-219 386.04,-219 392.04,-225 392.04,-231 392.04,-231 392.04,-243 392.04,-243 392.04,-249 386.04,-255 380.04,-255"/>
+<text xml:space="preserve" text-anchor="middle" x="312.12" y="-232.5" font-family="Microsoft YaHei" font-size="15.00">mq consumer/task</text>
+</g>
+<!-- MQ&#45;&gt;SVC -->
+<g id="edge8" class="edge">
+<title>MQ&#45;&gt;SVC</title>
+<path fill="none" stroke="#57738d" d="M291.36,-218.45C280.45,-209.23 266.96,-197.83 255.24,-187.92"/>
+<polygon fill="#57738d" stroke="#57738d" points="257.02,-186.22 250.09,-183.57 253.86,-189.96 257.02,-186.22"/>
+</g>
+</g>
+</svg>

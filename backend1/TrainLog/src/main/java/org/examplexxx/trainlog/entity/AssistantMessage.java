@@ -13,6 +13,7 @@ public class AssistantMessage {
     private Long id;
 
     private Long userId;
+    private Long conversationId;
 
     /** USER / ASSISTANT */
     private String role;

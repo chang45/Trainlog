@@ -1,0 +1,178 @@
+<svg width="1188pt" height="251pt"
+ viewBox="0.00 0.00 1188.00 251.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 233.37)">
+<title>G</title>
+<!-- FE -->
+<g id="node1" class="node">
+<title>FE</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M653,-215.37C653,-215.37 612.2,-215.37 612.2,-215.37 606.2,-215.37 600.2,-209.37 600.2,-203.37 600.2,-203.37 600.2,-191.37 600.2,-191.37 600.2,-185.37 606.2,-179.37 612.2,-179.37 612.2,-179.37 653,-179.37 653,-179.37 659,-179.37 665,-185.37 665,-191.37 665,-191.37 665,-203.37 665,-203.37 665,-209.37 659,-215.37 653,-215.37"/>
+<text xml:space="preserve" text-anchor="middle" x="632.6" y="-192.87" font-family="Microsoft YaHei" font-size="15.00">前端</text>
+</g>
+<!-- API -->
+<g id="node2" class="node">
+<title>API</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M653,-128.97C653,-128.97 612.2,-128.97 612.2,-128.97 606.2,-128.97 600.2,-122.97 600.2,-116.97 600.2,-116.97 600.2,-104.97 600.2,-104.97 600.2,-98.97 606.2,-92.97 612.2,-92.97 612.2,-92.97 653,-92.97 653,-92.97 659,-92.97 665,-98.97 665,-104.97 665,-104.97 665,-116.97 665,-116.97 665,-122.97 659,-128.97 653,-128.97"/>
+<text xml:space="preserve" text-anchor="middle" x="632.6" y="-106.47" font-family="Microsoft YaHei" font-size="15.00">后端</text>
+</g>
+<!-- FE&#45;&gt;API -->
+<g id="edge1" class="edge">
+<title>FE&#45;&gt;API</title>
+<path fill="none" stroke="#57738d" d="M601.1,-178.87C585.35,-170.12 569.6,-161.37 569.6,-161.37 569.6,-161.37 569.6,-146.97 569.6,-146.97 569.6,-146.97 580.81,-140.74 593.78,-133.54"/>
+<polygon fill="#57738d" stroke="#57738d" points="594.85,-135.75 599.78,-130.21 592.47,-131.46 594.85,-135.75"/>
+<text xml:space="preserve" text-anchor="middle" x="587.6" y="-150.57" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">提交训练</text>
+</g>
+<!-- FE&#45;&gt;API -->
+<g id="edge4" class="edge">
+<title>FE&#45;&gt;API</title>
+<path fill="none" stroke="#57738d" d="M632.6,-178.88C632.6,-167 632.6,-151.08 632.6,-137.75"/>
+<polygon fill="#57738d" stroke="#57738d" points="635.05,-137.95 632.6,-130.95 630.15,-137.95 635.05,-137.95"/>
+<text xml:space="preserve" text-anchor="middle" x="655.1" y="-150.57" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">上传饮食图</text>
+</g>
+<!-- FE&#45;&gt;API -->
+<g id="edge11" class="edge">
+<title>FE&#45;&gt;API</title>
+<path fill="none" stroke="#57738d" d="M655.6,-178.87C667.1,-170.12 678.6,-161.37 678.6,-161.37 678.6,-161.37 678.6,-146.97 678.6,-146.97 678.6,-146.97 671.15,-141.3 662.25,-134.53"/>
+<polygon fill="#57738d" stroke="#57738d" points="663.86,-132.68 656.8,-130.39 660.89,-136.57 663.86,-132.68"/>
+<text xml:space="preserve" text-anchor="middle" x="687.6" y="-150.57" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">提问</text>
+</g>
+<!-- TR -->
+<g id="node3" class="node">
+<title>TR</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M151.2,-38.7C151.2,-40.84 117.31,-42.57 75.6,-42.57 33.89,-42.57 0,-40.84 0,-38.7 0,-38.7 0,-3.87 0,-3.87 0,-1.73 33.89,0 75.6,0 117.31,0 151.2,-1.73 151.2,-3.87 151.2,-3.87 151.2,-38.7 151.2,-38.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M151.2,-38.7C151.2,-36.56 117.31,-34.83 75.6,-34.83 33.89,-34.83 0,-36.56 0,-38.7"/>
+<text xml:space="preserve" text-anchor="middle" x="75.6" y="-16.79" font-family="Microsoft YaHei" font-size="15.00">training_record</text>
+</g>
+<!-- API&#45;&gt;TR -->
+<g id="edge2" class="edge">
+<title>API&#45;&gt;TR</title>
+<path fill="none" stroke="#57738d" d="M599.73,-107.73C486.5,-100 119.6,-74.97 119.6,-74.97 119.6,-74.97 109.03,-62.31 98.25,-49.41"/>
+<polygon fill="#57738d" stroke="#57738d" points="100.33,-48.07 93.96,-44.27 96.57,-51.21 100.33,-48.07"/>
+<text xml:space="preserve" text-anchor="middle" x="140.6" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">INSERT</text>
+</g>
+<!-- API&#45;&gt;TR -->
+<g id="edge15" class="edge">
+<title>API&#45;&gt;TR</title>
+<path fill="none" stroke="#57738d" d="M599.79,-106.96C507.37,-98.47 251.6,-74.97 251.6,-74.97 251.6,-74.97 197.38,-58.74 149.13,-44.3"/>
+<polygon fill="#57738d" stroke="#57738d" points="149.99,-42 142.59,-42.34 148.59,-46.69 149.99,-42"/>
+<text xml:space="preserve" text-anchor="middle" x="265.1" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">统计读</text>
+</g>
+<!-- LOG -->
+<g id="node4" class="node">
+<title>LOG</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M340.48,-38.7C340.48,-40.84 302.88,-42.57 256.6,-42.57 210.32,-42.57 172.72,-40.84 172.72,-38.7 172.72,-38.7 172.72,-3.87 172.72,-3.87 172.72,-1.73 210.32,0 256.6,0 302.88,0 340.48,-1.73 340.48,-3.87 340.48,-3.87 340.48,-38.7 340.48,-38.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M340.48,-38.7C340.48,-36.56 302.88,-34.83 256.6,-34.83 210.32,-34.83 172.72,-36.56 172.72,-38.7"/>
+<text xml:space="preserve" text-anchor="middle" x="256.6" y="-16.79" font-family="Microsoft YaHei" font-size="15.00">sys_operation_log</text>
+</g>
+<!-- API&#45;&gt;LOG -->
+<g id="edge3" class="edge">
+<title>API&#45;&gt;LOG</title>
+<path fill="none" stroke="#57738d" d="M599.79,-106.58C514.71,-97.8 293.6,-74.97 293.6,-74.97 293.6,-74.97 284.87,-62.54 275.9,-49.76"/>
+<polygon fill="#57738d" stroke="#57738d" points="278.12,-48.67 272.09,-44.35 274.11,-51.48 278.12,-48.67"/>
+<text xml:space="preserve" text-anchor="middle" x="302.6" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">异步</text>
+</g>
+<!-- TASK -->
+<g id="node5" class="node">
+<title>TASK</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M564.4,-38.7C564.4,-40.84 519.22,-42.57 463.6,-42.57 407.98,-42.57 362.8,-40.84 362.8,-38.7 362.8,-38.7 362.8,-3.87 362.8,-3.87 362.8,-1.73 407.98,0 463.6,0 519.22,0 564.4,-1.73 564.4,-3.87 564.4,-3.87 564.4,-38.7 564.4,-38.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M564.4,-38.7C564.4,-36.56 519.22,-34.83 463.6,-34.83 407.98,-34.83 362.8,-36.56 362.8,-38.7"/>
+<text xml:space="preserve" text-anchor="middle" x="463.6" y="-16.79" font-family="Microsoft YaHei" font-size="15.00">diet_recognition_task</text>
+</g>
+<!-- API&#45;&gt;TASK -->
+<g id="edge5" class="edge">
+<title>API&#45;&gt;TASK</title>
+<path fill="none" stroke="#57738d" d="M599.71,-106.32C518.86,-97.36 316.94,-74.97 316.94,-74.97 316.94,-74.97 316.94,-60.57 316.94,-60.57 316.94,-60.57 346.43,-52.87 378.96,-44.38"/>
+<polygon fill="#57738d" stroke="#57738d" points="379.21,-46.85 385.37,-42.71 377.98,-42.1 379.21,-46.85"/>
+<text xml:space="preserve" text-anchor="middle" x="365.77" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">INSERT PENDING</text>
+</g>
+<!-- API&#45;&gt;TASK -->
+<g id="edge10" class="edge">
+<title>API&#45;&gt;TASK</title>
+<path fill="none" stroke="#57738d" d="M599.95,-103.22C550.73,-93.05 463.24,-74.97 463.24,-74.97 463.24,-74.97 463.24,-60.57 463.24,-60.57 463.24,-60.57 463.28,-56.46 463.33,-50.93"/>
+<polygon fill="#57738d" stroke="#57738d" points="465.78,-51.31 463.39,-44.29 460.88,-51.26 465.78,-51.31"/>
+<text xml:space="preserve" text-anchor="middle" x="514.42" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">UPDATE SUCCESS</text>
+</g>
+<!-- MQ -->
+<g id="node6" class="node">
+<title>MQ</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M678.68,-38.7C678.68,-40.84 658.03,-42.57 632.6,-42.57 607.17,-42.57 586.52,-40.84 586.52,-38.7 586.52,-38.7 586.52,-3.87 586.52,-3.87 586.52,-1.73 607.17,0 632.6,0 658.03,0 678.68,-1.73 678.68,-3.87 678.68,-3.87 678.68,-38.7 678.68,-38.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M678.68,-38.7C678.68,-36.56 658.03,-34.83 632.6,-34.83 607.17,-34.83 586.52,-36.56 586.52,-38.7"/>
+<text xml:space="preserve" text-anchor="middle" x="632.6" y="-16.79" font-family="Microsoft YaHei" font-size="15.00">RabbitMQ</text>
+</g>
+<!-- API&#45;&gt;MQ -->
+<g id="edge6" class="edge">
+<title>API&#45;&gt;MQ</title>
+<path fill="none" stroke="#57738d" d="M601.43,-92.47C585.85,-83.72 570.26,-74.97 570.26,-74.97 570.26,-74.97 570.26,-60.57 570.26,-60.57 570.26,-60.57 580.67,-54.18 592.99,-46.61"/>
+<polygon fill="#57738d" stroke="#57738d" points="594,-48.87 598.68,-43.12 591.43,-44.69 594,-48.87"/>
+<text xml:space="preserve" text-anchor="middle" x="587.93" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">publish</text>
+</g>
+<!-- ARK -->
+<g id="node7" class="node">
+<title>ARK</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M761.52,-39.29C761.52,-39.29 715.68,-39.29 715.68,-39.29 709.68,-39.29 703.68,-33.29 703.68,-27.29 703.68,-27.29 703.68,-15.29 703.68,-15.29 703.68,-9.29 709.68,-3.29 715.68,-3.29 715.68,-3.29 761.52,-3.29 761.52,-3.29 767.52,-3.29 773.52,-9.29 773.52,-15.29 773.52,-15.29 773.52,-27.29 773.52,-27.29 773.52,-33.29 767.52,-39.29 761.52,-39.29"/>
+<text xml:space="preserve" text-anchor="middle" x="738.6" y="-16.79" font-family="Microsoft YaHei" font-size="15.00">大模型</text>
+</g>
+<!-- API&#45;&gt;ARK -->
+<g id="edge8" class="edge">
+<title>API&#45;&gt;ARK</title>
+<path fill="none" stroke="#57738d" d="M654.6,-92.47C665.6,-83.72 676.6,-74.97 676.6,-74.97 676.6,-74.97 695.1,-59.25 711.88,-44.99"/>
+<polygon fill="#57738d" stroke="#57738d" points="713.05,-47.21 716.8,-40.81 709.88,-43.47 713.05,-47.21"/>
+<text xml:space="preserve" text-anchor="middle" x="713.06" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">调用 Ark</text>
+</g>
+<!-- API&#45;&gt;ARK -->
+<g id="edge13" class="edge">
+<title>API&#45;&gt;ARK</title>
+<path fill="none" stroke="#57738d" d="M665.53,-98.99C696.33,-88.73 737.6,-74.97 737.6,-74.97 737.6,-74.97 737.86,-61.38 738.11,-48.01"/>
+<polygon fill="#57738d" stroke="#57738d" points="740.55,-48.39 738.24,-41.34 735.66,-48.29 740.55,-48.39"/>
+<text xml:space="preserve" text-anchor="middle" x="760.37" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">线程池调用</text>
+</g>
+<!-- DR -->
+<g id="node8" class="node">
+<title>DR</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M924.28,-38.7C924.28,-40.84 897.98,-42.57 865.6,-42.57 833.22,-42.57 806.92,-40.84 806.92,-38.7 806.92,-38.7 806.92,-3.87 806.92,-3.87 806.92,-1.73 833.22,0 865.6,0 897.98,0 924.28,-1.73 924.28,-3.87 924.28,-3.87 924.28,-38.7 924.28,-38.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M924.28,-38.7C924.28,-36.56 897.98,-34.83 865.6,-34.83 833.22,-34.83 806.92,-36.56 806.92,-38.7"/>
+<text xml:space="preserve" text-anchor="middle" x="865.6" y="-16.79" font-family="Microsoft YaHei" font-size="15.00">diet_record</text>
+</g>
+<!-- API&#45;&gt;DR -->
+<g id="edge9" class="edge">
+<title>API&#45;&gt;DR</title>
+<path fill="none" stroke="#57738d" d="M665.47,-102.55C710.97,-92.27 787.6,-74.97 787.6,-74.97 787.6,-74.97 807.9,-61.26 827.79,-47.82"/>
+<polygon fill="#57738d" stroke="#57738d" points="829.09,-49.9 833.52,-43.95 826.35,-45.84 829.09,-49.9"/>
+<text xml:space="preserve" text-anchor="middle" x="829.52" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">INSERT</text>
+</g>
+<!-- API&#45;&gt;DR -->
+<g id="edge16" class="edge">
+<title>API&#45;&gt;DR</title>
+<path fill="none" stroke="#57738d" d="M665.5,-104.81C727.54,-95.07 855.6,-74.97 855.6,-74.97 855.6,-74.97 857.79,-63.44 860.12,-51.17"/>
+<polygon fill="#57738d" stroke="#57738d" points="862.47,-51.93 861.37,-44.59 857.65,-51.01 862.47,-51.93"/>
+<text xml:space="preserve" text-anchor="middle" x="871.78" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">统计读</text>
+</g>
+<!-- AM -->
+<g id="node9" class="node">
+<title>AM</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M1152.4,-38.7C1152.4,-40.84 1107.22,-42.57 1051.6,-42.57 995.98,-42.57 950.8,-40.84 950.8,-38.7 950.8,-38.7 950.8,-3.87 950.8,-3.87 950.8,-1.73 995.98,0 1051.6,0 1107.22,0 1152.4,-1.73 1152.4,-3.87 1152.4,-3.87 1152.4,-38.7 1152.4,-38.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M1152.4,-38.7C1152.4,-36.56 1107.22,-34.83 1051.6,-34.83 995.98,-34.83 950.8,-36.56 950.8,-38.7"/>
+<text xml:space="preserve" text-anchor="middle" x="1051.6" y="-16.79" font-family="Microsoft YaHei" font-size="15.00">sys_assistant_message</text>
+</g>
+<!-- API&#45;&gt;AM -->
+<g id="edge12" class="edge">
+<title>API&#45;&gt;AM</title>
+<path fill="none" stroke="#57738d" d="M665.54,-105.5C735.09,-96.07 890.6,-74.97 890.6,-74.97 890.6,-74.97 937.65,-59.57 980.88,-45.43"/>
+<polygon fill="#57738d" stroke="#57738d" points="981.56,-47.78 987.45,-43.28 980.04,-43.12 981.56,-47.78"/>
+<text xml:space="preserve" text-anchor="middle" x="965.28" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">INSERT 占位</text>
+</g>
+<!-- API&#45;&gt;AM -->
+<g id="edge14" class="edge">
+<title>API&#45;&gt;AM</title>
+<path fill="none" stroke="#57738d" d="M665.35,-106.86C755.65,-98.3 1001.6,-74.97 1001.6,-74.97 1001.6,-74.97 1013.83,-62.08 1026.19,-49.06"/>
+<polygon fill="#57738d" stroke="#57738d" points="1027.76,-50.97 1030.8,-44.21 1024.2,-47.6 1027.76,-50.97"/>
+<text xml:space="preserve" text-anchor="middle" x="1056.84" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">UPDATE DONE</text>
+</g>
+<!-- MQ&#45;&gt;API -->
+<g id="edge7" class="edge">
+<title>MQ&#45;&gt;API</title>
+<path fill="none" stroke="#57738d" d="M632.6,-42.97C632.6,-55.37 632.6,-71.25 632.6,-84.43"/>
+<polygon fill="#57738d" stroke="#57738d" points="630.15,-84.13 632.6,-91.13 635.05,-84.13 630.15,-84.13"/>
+<text xml:space="preserve" text-anchor="middle" x="653.93" y="-64.17" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">consume</text>
+</g>
+</g>
+</svg>

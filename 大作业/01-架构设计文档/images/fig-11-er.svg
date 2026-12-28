@@ -1,0 +1,450 @@
+<svg width="1171pt" height="963pt"
+ viewBox="0.00 0.00 1171.00 963.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 944.8)">
+<title>G</title>
+<!-- sys_user -->
+<g id="node1" class="node">
+<title>sys_user</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M675.7,-926.8C675.7,-926.8 591.19,-926.8 591.19,-926.8 585.19,-926.8 579.19,-920.8 579.19,-914.8 579.19,-914.8 579.19,-812.8 579.19,-812.8 579.19,-806.8 585.19,-800.8 591.19,-800.8 591.19,-800.8 675.7,-800.8 675.7,-800.8 681.7,-800.8 687.7,-806.8 687.7,-812.8 687.7,-812.8 687.7,-914.8 687.7,-914.8 687.7,-920.8 681.7,-926.8 675.7,-926.8"/>
+<polygon fill="#dbeafe" stroke="none" points="579.19,-901.6 579.19,-926.8 687.7,-926.8 687.7,-901.6 579.19,-901.6"/>
+<polygon fill="none" stroke="#91adca" points="579.19,-901.6 579.19,-926.8 687.7,-926.8 687.7,-901.6 579.19,-901.6"/>
+<text xml:space="preserve" text-anchor="start" x="613.58" y="-911.9" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">sys_user</text>
+<polygon fill="#f6fbff" stroke="none" points="579.19,-876.4 579.19,-901.6 687.7,-901.6 687.7,-876.4 579.19,-876.4"/>
+<polygon fill="none" stroke="#91adca" points="579.19,-876.4 579.19,-901.6 687.7,-901.6 687.7,-876.4 579.19,-876.4"/>
+<text xml:space="preserve" text-anchor="start" x="585.19" y="-884.6" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="579.19,-851.2 579.19,-876.4 687.7,-876.4 687.7,-851.2 579.19,-851.2"/>
+<polygon fill="none" stroke="#91adca" points="579.19,-851.2 579.19,-876.4 687.7,-876.4 687.7,-851.2 579.19,-851.2"/>
+<text xml:space="preserve" text-anchor="start" x="585.19" y="-859.4" font-family="Microsoft YaHei" font-size="11.00">varchar username UK</text>
+<polygon fill="#f6fbff" stroke="none" points="579.19,-826 579.19,-851.2 687.7,-851.2 687.7,-826 579.19,-826"/>
+<polygon fill="none" stroke="#91adca" points="579.19,-826 579.19,-851.2 687.7,-851.2 687.7,-826 579.19,-826"/>
+<text xml:space="preserve" text-anchor="start" x="585.19" y="-834.2" font-family="Microsoft YaHei" font-size="11.00">varchar role</text>
+<polygon fill="#f6fbff" stroke="none" points="579.19,-800.8 579.19,-826 687.7,-826 687.7,-800.8 579.19,-800.8"/>
+<polygon fill="none" stroke="#91adca" points="579.19,-800.8 579.19,-826 687.7,-826 687.7,-800.8 579.19,-800.8"/>
+<text xml:space="preserve" text-anchor="start" x="585.19" y="-809" font-family="Microsoft YaHei" font-size="11.00">varchar avatar_url</text>
+</g>
+<!-- training_record -->
+<g id="node2" class="node">
+<title>training_record</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M87.99,-565C87.99,-565 20.89,-565 20.89,-565 14.89,-565 8.89,-559 8.89,-553 8.89,-553 8.89,-476.2 8.89,-476.2 8.89,-470.2 14.89,-464.2 20.89,-464.2 20.89,-464.2 87.99,-464.2 87.99,-464.2 93.99,-464.2 99.99,-470.2 99.99,-476.2 99.99,-476.2 99.99,-553 99.99,-553 99.99,-559 93.99,-565 87.99,-565"/>
+<polygon fill="#dbeafe" stroke="none" points="8.89,-539.8 8.89,-565 99.99,-565 99.99,-539.8 8.89,-539.8"/>
+<polygon fill="none" stroke="#91adca" points="8.89,-539.8 8.89,-565 99.99,-565 99.99,-539.8 8.89,-539.8"/>
+<text xml:space="preserve" text-anchor="start" x="17.17" y="-550.1" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">training_record</text>
+<polygon fill="#f6fbff" stroke="none" points="8.89,-514.6 8.89,-539.8 99.99,-539.8 99.99,-514.6 8.89,-514.6"/>
+<polygon fill="none" stroke="#91adca" points="8.89,-514.6 8.89,-539.8 99.99,-539.8 99.99,-514.6 8.89,-514.6"/>
+<text xml:space="preserve" text-anchor="start" x="14.89" y="-522.8" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="8.89,-489.4 8.89,-514.6 99.99,-514.6 99.99,-489.4 8.89,-489.4"/>
+<polygon fill="none" stroke="#91adca" points="8.89,-489.4 8.89,-514.6 99.99,-514.6 99.99,-489.4 8.89,-489.4"/>
+<text xml:space="preserve" text-anchor="start" x="14.89" y="-497.6" font-family="Microsoft YaHei" font-size="11.00">bigint user_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="8.89,-464.2 8.89,-489.4 99.99,-489.4 99.99,-464.2 8.89,-464.2"/>
+<polygon fill="none" stroke="#91adca" points="8.89,-464.2 8.89,-489.4 99.99,-489.4 99.99,-464.2 8.89,-464.2"/>
+<text xml:space="preserve" text-anchor="start" x="14.89" y="-472.4" font-family="Microsoft YaHei" font-size="11.00">date training_date</text>
+</g>
+<!-- sys_user&#45;&gt;training_record -->
+<g id="edge1" class="edge">
+<title>sys_user&#45;&gt;training_record</title>
+<path fill="none" stroke="#57738d" d="M579.43,-855.09C436.52,-834.67 59.36,-780.8 59.36,-780.8 59.36,-780.8 56.96,-651.17 55.51,-573.17"/>
+<polygon fill="#57738d" stroke="#57738d" points="57.96,-573.33 55.38,-566.37 53.06,-573.42 57.96,-573.33"/>
+<text xml:space="preserve" text-anchor="middle" x="81.4" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ owns</text>
+</g>
+<!-- diet_record -->
+<g id="node3" class="node">
+<title>diet_record</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M210.31,-431.6C210.31,-431.6 80.57,-431.6 80.57,-431.6 74.57,-431.6 68.57,-425.6 68.57,-419.6 68.57,-419.6 68.57,-342.8 68.57,-342.8 68.57,-336.8 74.57,-330.8 80.57,-330.8 80.57,-330.8 210.31,-330.8 210.31,-330.8 216.31,-330.8 222.31,-336.8 222.31,-342.8 222.31,-342.8 222.31,-419.6 222.31,-419.6 222.31,-425.6 216.31,-431.6 210.31,-431.6"/>
+<polygon fill="#dbeafe" stroke="none" points="68.57,-406.4 68.57,-431.6 222.31,-431.6 222.31,-406.4 68.57,-406.4"/>
+<polygon fill="none" stroke="#91adca" points="68.57,-406.4 68.57,-431.6 222.31,-431.6 222.31,-406.4 68.57,-406.4"/>
+<text xml:space="preserve" text-anchor="start" x="118.26" y="-416.7" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">diet_record</text>
+<polygon fill="#f6fbff" stroke="none" points="68.57,-381.2 68.57,-406.4 222.31,-406.4 222.31,-381.2 68.57,-381.2"/>
+<polygon fill="none" stroke="#91adca" points="68.57,-381.2 68.57,-406.4 222.31,-406.4 222.31,-381.2 68.57,-381.2"/>
+<text xml:space="preserve" text-anchor="start" x="74.57" y="-389.4" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="68.57,-356 68.57,-381.2 222.31,-381.2 222.31,-356 68.57,-356"/>
+<polygon fill="none" stroke="#91adca" points="68.57,-356 68.57,-381.2 222.31,-381.2 222.31,-356 68.57,-356"/>
+<text xml:space="preserve" text-anchor="start" x="74.57" y="-364.2" font-family="Microsoft YaHei" font-size="11.00">bigint user_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="68.57,-330.8 68.57,-356 222.31,-356 222.31,-330.8 68.57,-330.8"/>
+<polygon fill="none" stroke="#91adca" points="68.57,-330.8 68.57,-356 222.31,-356 222.31,-330.8 68.57,-330.8"/>
+<text xml:space="preserve" text-anchor="start" x="74.57" y="-339" font-family="Microsoft YaHei" font-size="11.00">varchar recognition_task_id UK</text>
+</g>
+<!-- sys_user&#45;&gt;diet_record -->
+<g id="edge2" class="edge">
+<title>sys_user&#45;&gt;diet_record</title>
+<path fill="none" stroke="#57738d" d="M579.36,-850.92C446.41,-821.72 114.36,-748.8 114.36,-748.8 114.36,-748.8 114.36,-597.6 114.36,-597.6 114.36,-597.6 127.93,-503.55 137.14,-439.75"/>
+<polygon fill="#57738d" stroke="#57738d" points="139.56,-440.12 138.13,-432.85 134.71,-439.42 139.56,-440.12"/>
+<text xml:space="preserve" text-anchor="middle" x="136.4" y="-670.2" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ owns</text>
+</g>
+<!-- diet_recognition_task -->
+<g id="node4" class="node">
+<title>diet_recognition_task</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M267.67,-748.8C267.67,-748.8 175.21,-748.8 175.21,-748.8 169.21,-748.8 163.21,-742.8 163.21,-736.8 163.21,-736.8 163.21,-609.6 163.21,-609.6 163.21,-603.6 169.21,-597.6 175.21,-597.6 175.21,-597.6 267.67,-597.6 267.67,-597.6 273.67,-597.6 279.67,-603.6 279.67,-609.6 279.67,-609.6 279.67,-736.8 279.67,-736.8 279.67,-742.8 273.67,-748.8 267.67,-748.8"/>
+<polygon fill="#dbeafe" stroke="none" points="163.21,-723.6 163.21,-748.8 279.67,-748.8 279.67,-723.6 163.21,-723.6"/>
+<polygon fill="none" stroke="#91adca" points="163.21,-723.6 163.21,-748.8 279.67,-748.8 279.67,-723.6 163.21,-723.6"/>
+<text xml:space="preserve" text-anchor="start" x="170.72" y="-733.9" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">diet_recognition_task</text>
+<polygon fill="#f6fbff" stroke="none" points="163.21,-698.4 163.21,-723.6 279.67,-723.6 279.67,-698.4 163.21,-698.4"/>
+<polygon fill="none" stroke="#91adca" points="163.21,-698.4 163.21,-723.6 279.67,-723.6 279.67,-698.4 163.21,-698.4"/>
+<text xml:space="preserve" text-anchor="start" x="169.21" y="-706.6" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="163.21,-673.2 163.21,-698.4 279.67,-698.4 279.67,-673.2 163.21,-673.2"/>
+<polygon fill="none" stroke="#91adca" points="163.21,-673.2 163.21,-698.4 279.67,-698.4 279.67,-673.2 163.21,-673.2"/>
+<text xml:space="preserve" text-anchor="start" x="169.21" y="-681.4" font-family="Microsoft YaHei" font-size="11.00">varchar task_id UK</text>
+<polygon fill="#f6fbff" stroke="none" points="163.21,-648 163.21,-673.2 279.67,-673.2 279.67,-648 163.21,-648"/>
+<polygon fill="none" stroke="#91adca" points="163.21,-648 163.21,-673.2 279.67,-673.2 279.67,-648 163.21,-648"/>
+<text xml:space="preserve" text-anchor="start" x="169.21" y="-656.2" font-family="Microsoft YaHei" font-size="11.00">bigint user_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="163.21,-622.8 163.21,-648 279.67,-648 279.67,-622.8 163.21,-622.8"/>
+<polygon fill="none" stroke="#91adca" points="163.21,-622.8 163.21,-648 279.67,-648 279.67,-622.8 163.21,-622.8"/>
+<text xml:space="preserve" text-anchor="start" x="169.21" y="-631" font-family="Microsoft YaHei" font-size="11.00">varchar delivery_id UK</text>
+<polygon fill="#f6fbff" stroke="none" points="163.21,-597.6 163.21,-622.8 279.67,-622.8 279.67,-597.6 163.21,-597.6"/>
+<polygon fill="none" stroke="#91adca" points="163.21,-597.6 163.21,-622.8 279.67,-622.8 279.67,-597.6 163.21,-597.6"/>
+<text xml:space="preserve" text-anchor="start" x="169.21" y="-605.8" font-family="Microsoft YaHei" font-size="11.00">varchar status</text>
+</g>
+<!-- sys_user&#45;&gt;diet_recognition_task -->
+<g id="edge8" class="edge">
+<title>sys_user&#45;&gt;diet_recognition_task</title>
+<path fill="none" stroke="#57738d" d="M579.29,-845.11C491.6,-816.47 324.86,-762 287.12,-746.64"/>
+<polygon fill="#57738d" stroke="#57738d" points="288.23,-744.45 280.86,-743.61 286.09,-748.86 288.23,-744.45"/>
+<text xml:space="preserve" text-anchor="middle" x="399.52" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ tasks</text>
+</g>
+<!-- user_nutrition_target -->
+<g id="node6" class="node">
+<title>user_nutrition_target</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M390.16,-711C390.16,-711 300.73,-711 300.73,-711 294.73,-711 288.73,-705 288.73,-699 288.73,-699 288.73,-647.4 288.73,-647.4 288.73,-641.4 294.73,-635.4 300.73,-635.4 300.73,-635.4 390.16,-635.4 390.16,-635.4 396.16,-635.4 402.16,-641.4 402.16,-647.4 402.16,-647.4 402.16,-699 402.16,-699 402.16,-705 396.16,-711 390.16,-711"/>
+<polygon fill="#dbeafe" stroke="none" points="288.73,-685.8 288.73,-711 402.16,-711 402.16,-685.8 288.73,-685.8"/>
+<polygon fill="none" stroke="#91adca" points="288.73,-685.8 288.73,-711 402.16,-711 402.16,-685.8 288.73,-685.8"/>
+<text xml:space="preserve" text-anchor="start" x="294.73" y="-696.1" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">user_nutrition_target</text>
+<polygon fill="#f6fbff" stroke="none" points="288.73,-660.6 288.73,-685.8 402.16,-685.8 402.16,-660.6 288.73,-660.6"/>
+<polygon fill="none" stroke="#91adca" points="288.73,-660.6 288.73,-685.8 402.16,-685.8 402.16,-660.6 288.73,-660.6"/>
+<text xml:space="preserve" text-anchor="start" x="294.73" y="-668.8" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="288.73,-635.4 288.73,-660.6 402.16,-660.6 402.16,-635.4 288.73,-635.4"/>
+<polygon fill="none" stroke="#91adca" points="288.73,-635.4 288.73,-660.6 402.16,-660.6 402.16,-635.4 288.73,-635.4"/>
+<text xml:space="preserve" text-anchor="start" x="294.73" y="-643.6" font-family="Microsoft YaHei" font-size="11.00">bigint user_id UK</text>
+</g>
+<!-- sys_user&#45;&gt;user_nutrition_target -->
+<g id="edge4" class="edge">
+<title>sys_user&#45;&gt;user_nutrition_target</title>
+<path fill="none" stroke="#57738d" d="M579.36,-835.64C512.22,-801.92 406.44,-748.8 406.44,-748.8 406.44,-748.8 393.96,-733.54 380.3,-716.82"/>
+<polygon fill="#57738d" stroke="#57738d" points="382.51,-715.67 376.18,-711.8 378.72,-718.77 382.51,-715.67"/>
+<text xml:space="preserve" text-anchor="middle" x="488.79" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o| target</text>
+</g>
+<!-- training_program -->
+<g id="node7" class="node">
+<title>training_program</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M518.05,-736.2C518.05,-736.2 422.83,-736.2 422.83,-736.2 416.83,-736.2 410.83,-730.2 410.83,-724.2 410.83,-724.2 410.83,-622.2 410.83,-622.2 410.83,-616.2 416.83,-610.2 422.83,-610.2 422.83,-610.2 518.05,-610.2 518.05,-610.2 524.05,-610.2 530.05,-616.2 530.05,-622.2 530.05,-622.2 530.05,-724.2 530.05,-724.2 530.05,-730.2 524.05,-736.2 518.05,-736.2"/>
+<polygon fill="#dbeafe" stroke="none" points="410.83,-711 410.83,-736.2 530.05,-736.2 530.05,-711 410.83,-711"/>
+<polygon fill="none" stroke="#91adca" points="410.83,-711 410.83,-736.2 530.05,-736.2 530.05,-711 410.83,-711"/>
+<text xml:space="preserve" text-anchor="start" x="427.97" y="-721.3" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">training_program</text>
+<polygon fill="#f6fbff" stroke="none" points="410.83,-685.8 410.83,-711 530.05,-711 530.05,-685.8 410.83,-685.8"/>
+<polygon fill="none" stroke="#91adca" points="410.83,-685.8 410.83,-711 530.05,-711 530.05,-685.8 410.83,-685.8"/>
+<text xml:space="preserve" text-anchor="start" x="416.83" y="-694" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="410.83,-660.6 410.83,-685.8 530.05,-685.8 530.05,-660.6 410.83,-660.6"/>
+<polygon fill="none" stroke="#91adca" points="410.83,-660.6 410.83,-685.8 530.05,-685.8 530.05,-660.6 410.83,-660.6"/>
+<text xml:space="preserve" text-anchor="start" x="416.83" y="-668.8" font-family="Microsoft YaHei" font-size="11.00">bigint user_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="410.83,-635.4 410.83,-660.6 530.05,-660.6 530.05,-635.4 410.83,-635.4"/>
+<polygon fill="none" stroke="#91adca" points="410.83,-635.4 410.83,-660.6 530.05,-660.6 530.05,-635.4 410.83,-635.4"/>
+<text xml:space="preserve" text-anchor="start" x="416.83" y="-643.6" font-family="Microsoft YaHei" font-size="11.00">varchar source</text>
+<polygon fill="#f6fbff" stroke="none" points="410.83,-610.2 410.83,-635.4 530.05,-635.4 530.05,-610.2 410.83,-610.2"/>
+<polygon fill="none" stroke="#91adca" points="410.83,-610.2 410.83,-635.4 530.05,-635.4 530.05,-610.2 410.83,-610.2"/>
+<text xml:space="preserve" text-anchor="start" x="416.83" y="-618.4" font-family="Microsoft YaHei" font-size="11.00">bigint coach_relation_id</text>
+</g>
+<!-- sys_user&#45;&gt;training_program -->
+<g id="edge3" class="edge">
+<title>sys_user&#45;&gt;training_program</title>
+<path fill="none" stroke="#57738d" d="M579.55,-801.49C569.12,-789.63 561.36,-780.8 561.36,-780.8 561.36,-780.8 546.3,-763.13 528.43,-742.19"/>
+<polygon fill="#57738d" stroke="#57738d" points="530.46,-740.79 524.05,-737.05 526.73,-743.97 530.46,-740.79"/>
+<text xml:space="preserve" text-anchor="middle" x="583.4" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ owns</text>
+</g>
+<!-- sys_user_friend -->
+<g id="node9" class="node">
+<title>sys_user_friend</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M613.41,-723.6C613.41,-723.6 551.47,-723.6 551.47,-723.6 545.47,-723.6 539.47,-717.6 539.47,-711.6 539.47,-711.6 539.47,-634.8 539.47,-634.8 539.47,-628.8 545.47,-622.8 551.47,-622.8 551.47,-622.8 613.41,-622.8 613.41,-622.8 619.41,-622.8 625.41,-628.8 625.41,-634.8 625.41,-634.8 625.41,-711.6 625.41,-711.6 625.41,-717.6 619.41,-723.6 613.41,-723.6"/>
+<polygon fill="#dbeafe" stroke="none" points="539.47,-698.4 539.47,-723.6 625.41,-723.6 625.41,-698.4 539.47,-698.4"/>
+<polygon fill="none" stroke="#91adca" points="539.47,-698.4 539.47,-723.6 625.41,-723.6 625.41,-698.4 539.47,-698.4"/>
+<text xml:space="preserve" text-anchor="start" x="545.47" y="-708.7" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">sys_user_friend</text>
+<polygon fill="#f6fbff" stroke="none" points="539.47,-673.2 539.47,-698.4 625.41,-698.4 625.41,-673.2 539.47,-673.2"/>
+<polygon fill="none" stroke="#91adca" points="539.47,-673.2 539.47,-698.4 625.41,-698.4 625.41,-673.2 539.47,-673.2"/>
+<text xml:space="preserve" text-anchor="start" x="545.47" y="-681.4" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="539.47,-648 539.47,-673.2 625.41,-673.2 625.41,-648 539.47,-648"/>
+<polygon fill="none" stroke="#91adca" points="539.47,-648 539.47,-673.2 625.41,-673.2 625.41,-648 539.47,-648"/>
+<text xml:space="preserve" text-anchor="start" x="545.47" y="-656.2" font-family="Microsoft YaHei" font-size="11.00">bigint user_id</text>
+<polygon fill="#f6fbff" stroke="none" points="539.47,-622.8 539.47,-648 625.41,-648 625.41,-622.8 539.47,-622.8"/>
+<polygon fill="none" stroke="#91adca" points="539.47,-622.8 539.47,-648 625.41,-648 625.41,-622.8 539.47,-622.8"/>
+<text xml:space="preserve" text-anchor="start" x="545.47" y="-631" font-family="Microsoft YaHei" font-size="11.00">bigint friend_id</text>
+</g>
+<!-- sys_user&#45;&gt;sys_user_friend -->
+<g id="edge5" class="edge">
+<title>sys_user&#45;&gt;sys_user_friend</title>
+<path fill="none" stroke="#57738d" d="M615.74,-801.07C612.4,-789.42 609.93,-780.8 609.93,-780.8 609.93,-780.8 603.75,-756.84 597.25,-731.64"/>
+<polygon fill="#57738d" stroke="#57738d" points="599.64,-731.08 595.52,-724.91 594.89,-732.3 599.64,-731.08"/>
+<text xml:space="preserve" text-anchor="middle" x="641.69" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ friendship</text>
+</g>
+<!-- sys_chat_message -->
+<g id="node10" class="node">
+<title>sys_chat_message</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M722.28,-723.6C722.28,-723.6 646.6,-723.6 646.6,-723.6 640.6,-723.6 634.6,-717.6 634.6,-711.6 634.6,-711.6 634.6,-634.8 634.6,-634.8 634.6,-628.8 640.6,-622.8 646.6,-622.8 646.6,-622.8 722.28,-622.8 722.28,-622.8 728.28,-622.8 734.28,-628.8 734.28,-634.8 734.28,-634.8 734.28,-711.6 734.28,-711.6 734.28,-717.6 728.28,-723.6 722.28,-723.6"/>
+<polygon fill="#dbeafe" stroke="none" points="634.6,-698.4 634.6,-723.6 734.28,-723.6 734.28,-698.4 634.6,-698.4"/>
+<polygon fill="none" stroke="#91adca" points="634.6,-698.4 634.6,-723.6 734.28,-723.6 734.28,-698.4 634.6,-698.4"/>
+<text xml:space="preserve" text-anchor="start" x="642.58" y="-708.7" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">sys_chat_message</text>
+<polygon fill="#f6fbff" stroke="none" points="634.6,-673.2 634.6,-698.4 734.28,-698.4 734.28,-673.2 634.6,-673.2"/>
+<polygon fill="none" stroke="#91adca" points="634.6,-673.2 634.6,-698.4 734.28,-698.4 734.28,-673.2 634.6,-673.2"/>
+<text xml:space="preserve" text-anchor="start" x="640.6" y="-681.4" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="634.6,-648 634.6,-673.2 734.28,-673.2 734.28,-648 634.6,-648"/>
+<polygon fill="none" stroke="#91adca" points="634.6,-648 634.6,-673.2 734.28,-673.2 734.28,-648 634.6,-648"/>
+<text xml:space="preserve" text-anchor="start" x="640.6" y="-656.2" font-family="Microsoft YaHei" font-size="11.00">bigint from_user_id</text>
+<polygon fill="#f6fbff" stroke="none" points="634.6,-622.8 634.6,-648 734.28,-648 734.28,-622.8 634.6,-622.8"/>
+<polygon fill="none" stroke="#91adca" points="634.6,-622.8 634.6,-648 734.28,-648 734.28,-622.8 634.6,-622.8"/>
+<text xml:space="preserve" text-anchor="start" x="640.6" y="-631" font-family="Microsoft YaHei" font-size="11.00">bigint to_user_id</text>
+</g>
+<!-- sys_user&#45;&gt;sys_chat_message -->
+<g id="edge6" class="edge">
+<title>sys_user&#45;&gt;sys_chat_message</title>
+<path fill="none" stroke="#57738d" d="M662.05,-801.07C667.45,-789.42 671.44,-780.8 671.44,-780.8 671.44,-780.8 674.36,-756.84 677.44,-731.64"/>
+<polygon fill="#57738d" stroke="#57738d" points="679.84,-732.19 678.25,-724.95 674.97,-731.6 679.84,-732.19"/>
+<text xml:space="preserve" text-anchor="middle" x="703.16" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ messages</text>
+</g>
+<!-- sys_assistant_message -->
+<g id="node11" class="node">
+<title>sys_assistant_message</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M847.39,-723.6C847.39,-723.6 755.49,-723.6 755.49,-723.6 749.49,-723.6 743.49,-717.6 743.49,-711.6 743.49,-711.6 743.49,-634.8 743.49,-634.8 743.49,-628.8 749.49,-622.8 755.49,-622.8 755.49,-622.8 847.39,-622.8 847.39,-622.8 853.39,-622.8 859.39,-628.8 859.39,-634.8 859.39,-634.8 859.39,-711.6 859.39,-711.6 859.39,-717.6 853.39,-723.6 847.39,-723.6"/>
+<polygon fill="#dbeafe" stroke="none" points="743.49,-698.4 743.49,-723.6 859.39,-723.6 859.39,-698.4 743.49,-698.4"/>
+<polygon fill="none" stroke="#91adca" points="743.49,-698.4 743.49,-723.6 859.39,-723.6 859.39,-698.4 743.49,-698.4"/>
+<text xml:space="preserve" text-anchor="start" x="749.49" y="-708.7" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">sys_assistant_message</text>
+<polygon fill="#f6fbff" stroke="none" points="743.49,-673.2 743.49,-698.4 859.39,-698.4 859.39,-673.2 743.49,-673.2"/>
+<polygon fill="none" stroke="#91adca" points="743.49,-673.2 743.49,-698.4 859.39,-698.4 859.39,-673.2 743.49,-673.2"/>
+<text xml:space="preserve" text-anchor="start" x="749.49" y="-681.4" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="743.49,-648 743.49,-673.2 859.39,-673.2 859.39,-648 743.49,-648"/>
+<polygon fill="none" stroke="#91adca" points="743.49,-648 743.49,-673.2 859.39,-673.2 859.39,-648 743.49,-648"/>
+<text xml:space="preserve" text-anchor="start" x="749.49" y="-656.2" font-family="Microsoft YaHei" font-size="11.00">bigint user_id</text>
+<polygon fill="#f6fbff" stroke="none" points="743.49,-622.8 743.49,-648 859.39,-648 859.39,-622.8 743.49,-622.8"/>
+<polygon fill="none" stroke="#91adca" points="743.49,-622.8 743.49,-648 859.39,-648 859.39,-622.8 743.49,-622.8"/>
+<text xml:space="preserve" text-anchor="start" x="749.49" y="-631" font-family="Microsoft YaHei" font-size="11.00">varchar status</text>
+</g>
+<!-- sys_user&#45;&gt;sys_assistant_message -->
+<g id="edge7" class="edge">
+<title>sys_user&#45;&gt;sys_assistant_message</title>
+<path fill="none" stroke="#57738d" d="M687.41,-806.09C690.54,-802.8 692.44,-800.8 692.44,-800.8 692.44,-800.8 735.44,-780.8 735.44,-780.8 735.44,-780.8 750.66,-756.21 766.49,-730.66"/>
+<polygon fill="#57738d" stroke="#57738d" points="768.55,-731.97 770.16,-724.73 764.39,-729.39 768.55,-731.97"/>
+<text xml:space="preserve" text-anchor="middle" x="770.73" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ assistant</text>
+</g>
+<!-- sys_operation_log -->
+<g id="node13" class="node">
+<title>sys_operation_log</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M952.61,-723.6C952.61,-723.6 880.27,-723.6 880.27,-723.6 874.27,-723.6 868.27,-717.6 868.27,-711.6 868.27,-711.6 868.27,-634.8 868.27,-634.8 868.27,-628.8 874.27,-622.8 880.27,-622.8 880.27,-622.8 952.61,-622.8 952.61,-622.8 958.61,-622.8 964.61,-628.8 964.61,-634.8 964.61,-634.8 964.61,-711.6 964.61,-711.6 964.61,-717.6 958.61,-723.6 952.61,-723.6"/>
+<polygon fill="#dbeafe" stroke="none" points="868.27,-698.4 868.27,-723.6 964.61,-723.6 964.61,-698.4 868.27,-698.4"/>
+<polygon fill="none" stroke="#91adca" points="868.27,-698.4 868.27,-723.6 964.61,-723.6 964.61,-698.4 868.27,-698.4"/>
+<text xml:space="preserve" text-anchor="start" x="874.27" y="-708.7" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">sys_operation_log</text>
+<polygon fill="#f6fbff" stroke="none" points="868.27,-673.2 868.27,-698.4 964.61,-698.4 964.61,-673.2 868.27,-673.2"/>
+<polygon fill="none" stroke="#91adca" points="868.27,-673.2 868.27,-698.4 964.61,-698.4 964.61,-673.2 868.27,-673.2"/>
+<text xml:space="preserve" text-anchor="start" x="874.27" y="-681.4" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="868.27,-648 868.27,-673.2 964.61,-673.2 964.61,-648 868.27,-648"/>
+<polygon fill="none" stroke="#91adca" points="868.27,-648 868.27,-673.2 964.61,-673.2 964.61,-648 868.27,-648"/>
+<text xml:space="preserve" text-anchor="start" x="874.27" y="-656.2" font-family="Microsoft YaHei" font-size="11.00">bigint user_id</text>
+<polygon fill="#f6fbff" stroke="none" points="868.27,-622.8 868.27,-648 964.61,-648 964.61,-622.8 868.27,-622.8"/>
+<polygon fill="none" stroke="#91adca" points="868.27,-622.8 868.27,-648 964.61,-648 964.61,-622.8 868.27,-622.8"/>
+<text xml:space="preserve" text-anchor="start" x="874.27" y="-631" font-family="Microsoft YaHei" font-size="11.00">int duration_ms</text>
+</g>
+<!-- sys_user&#45;&gt;sys_operation_log -->
+<g id="edge9" class="edge">
+<title>sys_user&#45;&gt;sys_operation_log</title>
+<path fill="none" stroke="#57738d" d="M687.41,-806.09C690.54,-802.8 692.44,-800.8 692.44,-800.8 692.44,-800.8 801.44,-780.8 801.44,-780.8 801.44,-780.8 863.44,-748.8 863.44,-748.8 863.44,-748.8 868.99,-740.99 876.49,-730.43"/>
+<polygon fill="#57738d" stroke="#57738d" points="878.45,-731.9 880.51,-724.78 874.46,-729.07 878.45,-731.9"/>
+<text xml:space="preserve" text-anchor="middle" x="857.24" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ logical_log</text>
+</g>
+<!-- coach_invitation -->
+<g id="node14" class="node">
+<title>coach_invitation</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M1064.97,-736.2C1064.97,-736.2 985.91,-736.2 985.91,-736.2 979.91,-736.2 973.91,-730.2 973.91,-724.2 973.91,-724.2 973.91,-622.2 973.91,-622.2 973.91,-616.2 979.91,-610.2 985.91,-610.2 985.91,-610.2 1064.97,-610.2 1064.97,-610.2 1070.97,-610.2 1076.97,-616.2 1076.97,-622.2 1076.97,-622.2 1076.97,-724.2 1076.97,-724.2 1076.97,-730.2 1070.97,-736.2 1064.97,-736.2"/>
+<polygon fill="#dbeafe" stroke="none" points="973.91,-711 973.91,-736.2 1076.97,-736.2 1076.97,-711 973.91,-711"/>
+<polygon fill="none" stroke="#91adca" points="973.91,-711 973.91,-736.2 1076.97,-736.2 1076.97,-711 973.91,-711"/>
+<text xml:space="preserve" text-anchor="start" x="986.64" y="-721.3" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">coach_invitation</text>
+<polygon fill="#f6fbff" stroke="none" points="973.91,-685.8 973.91,-711 1076.97,-711 1076.97,-685.8 973.91,-685.8"/>
+<polygon fill="none" stroke="#91adca" points="973.91,-685.8 973.91,-711 1076.97,-711 1076.97,-685.8 973.91,-685.8"/>
+<text xml:space="preserve" text-anchor="start" x="979.91" y="-694" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="973.91,-660.6 973.91,-685.8 1076.97,-685.8 1076.97,-660.6 973.91,-660.6"/>
+<polygon fill="none" stroke="#91adca" points="973.91,-660.6 973.91,-685.8 1076.97,-685.8 1076.97,-660.6 973.91,-660.6"/>
+<text xml:space="preserve" text-anchor="start" x="979.91" y="-668.8" font-family="Microsoft YaHei" font-size="11.00">bigint coach_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="973.91,-635.4 973.91,-660.6 1076.97,-660.6 1076.97,-635.4 973.91,-635.4"/>
+<polygon fill="none" stroke="#91adca" points="973.91,-635.4 973.91,-660.6 1076.97,-660.6 1076.97,-635.4 973.91,-635.4"/>
+<text xml:space="preserve" text-anchor="start" x="979.91" y="-643.6" font-family="Microsoft YaHei" font-size="11.00">bigint student_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="973.91,-610.2 973.91,-635.4 1076.97,-635.4 1076.97,-610.2 973.91,-610.2"/>
+<polygon fill="none" stroke="#91adca" points="973.91,-610.2 973.91,-635.4 1076.97,-635.4 1076.97,-610.2 973.91,-610.2"/>
+<text xml:space="preserve" text-anchor="start" x="979.91" y="-618.4" font-family="Microsoft YaHei" font-size="11.00">varchar status</text>
+</g>
+<!-- sys_user&#45;&gt;coach_invitation -->
+<g id="edge13" class="edge">
+<title>sys_user&#45;&gt;coach_invitation</title>
+<path fill="none" stroke="#57738d" d="M687.41,-806.09C690.54,-802.8 692.44,-800.8 692.44,-800.8 692.44,-800.8 893.44,-780.8 893.44,-780.8 893.44,-780.8 969.44,-748.8 969.44,-748.8 969.44,-748.8 971.17,-746.49 974.03,-742.69"/>
+<polygon fill="#57738d" stroke="#57738d" points="975.79,-744.42 978.03,-737.36 971.87,-741.48 975.79,-744.42"/>
+<text xml:space="preserve" text-anchor="middle" x="966.94" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ coach_or_student</text>
+</g>
+<!-- coach_student_relation -->
+<g id="node15" class="node">
+<title>coach_student_relation</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M934.76,-577.6C934.76,-577.6 822.12,-577.6 822.12,-577.6 816.12,-577.6 810.12,-571.6 810.12,-565.6 810.12,-565.6 810.12,-463.6 810.12,-463.6 810.12,-457.6 816.12,-451.6 822.12,-451.6 822.12,-451.6 934.76,-451.6 934.76,-451.6 940.76,-451.6 946.76,-457.6 946.76,-463.6 946.76,-463.6 946.76,-565.6 946.76,-565.6 946.76,-571.6 940.76,-577.6 934.76,-577.6"/>
+<polygon fill="#dbeafe" stroke="none" points="810.12,-552.4 810.12,-577.6 946.76,-577.6 946.76,-552.4 810.12,-552.4"/>
+<polygon fill="none" stroke="#91adca" points="810.12,-552.4 810.12,-577.6 946.76,-577.6 946.76,-552.4 810.12,-552.4"/>
+<text xml:space="preserve" text-anchor="start" x="823.75" y="-562.7" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">coach_student_relation</text>
+<polygon fill="#f6fbff" stroke="none" points="810.12,-527.2 810.12,-552.4 946.76,-552.4 946.76,-527.2 810.12,-527.2"/>
+<polygon fill="none" stroke="#91adca" points="810.12,-527.2 810.12,-552.4 946.76,-552.4 946.76,-527.2 810.12,-527.2"/>
+<text xml:space="preserve" text-anchor="start" x="816.12" y="-535.4" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="810.12,-502 810.12,-527.2 946.76,-527.2 946.76,-502 810.12,-502"/>
+<polygon fill="none" stroke="#91adca" points="810.12,-502 810.12,-527.2 946.76,-527.2 946.76,-502 810.12,-502"/>
+<text xml:space="preserve" text-anchor="start" x="816.12" y="-510.2" font-family="Microsoft YaHei" font-size="11.00">bigint student_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="810.12,-476.8 810.12,-502 946.76,-502 946.76,-476.8 810.12,-476.8"/>
+<polygon fill="none" stroke="#91adca" points="810.12,-476.8 810.12,-502 946.76,-502 946.76,-476.8 810.12,-476.8"/>
+<text xml:space="preserve" text-anchor="start" x="816.12" y="-485" font-family="Microsoft YaHei" font-size="11.00">bigint coach_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="810.12,-451.6 810.12,-476.8 946.76,-476.8 946.76,-451.6 810.12,-451.6"/>
+<polygon fill="none" stroke="#91adca" points="810.12,-451.6 810.12,-476.8 946.76,-476.8 946.76,-451.6 810.12,-451.6"/>
+<text xml:space="preserve" text-anchor="start" x="816.12" y="-459.8" font-family="Microsoft YaHei" font-size="11.00">bigint active_student_id UK</text>
+</g>
+<!-- sys_user&#45;&gt;coach_student_relation -->
+<g id="edge14" class="edge">
+<title>sys_user&#45;&gt;coach_student_relation</title>
+<path fill="none" stroke="#57738d" d="M687.41,-806.09C690.54,-802.8 692.44,-800.8 692.44,-800.8 692.44,-800.8 1015.44,-780.8 1015.44,-780.8 1015.44,-780.8 1081.44,-748.8 1081.44,-748.8 1081.44,-748.8 1081.44,-597.6 1081.44,-597.6 1081.44,-597.6 1011.96,-569.53 954.29,-546.24"/>
+<polygon fill="#57738d" stroke="#57738d" points="955.41,-544.05 948.01,-543.7 953.58,-548.59 955.41,-544.05"/>
+<text xml:space="preserve" text-anchor="middle" x="1086.79" y="-771.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ coach_or_student</text>
+</g>
+<!-- weekly_training_task -->
+<g id="node16" class="node">
+<title>weekly_training_task</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M610.24,-278.8C610.24,-278.8 500.64,-278.8 500.64,-278.8 494.64,-278.8 488.64,-272.8 488.64,-266.8 488.64,-266.8 488.64,-139.6 488.64,-139.6 488.64,-133.6 494.64,-127.6 500.64,-127.6 500.64,-127.6 610.24,-127.6 610.24,-127.6 616.24,-127.6 622.24,-133.6 622.24,-139.6 622.24,-139.6 622.24,-266.8 622.24,-266.8 622.24,-272.8 616.24,-278.8 610.24,-278.8"/>
+<polygon fill="#dbeafe" stroke="none" points="488.64,-253.6 488.64,-278.8 622.24,-278.8 622.24,-253.6 488.64,-253.6"/>
+<polygon fill="none" stroke="#91adca" points="488.64,-253.6 488.64,-278.8 622.24,-278.8 622.24,-253.6 488.64,-253.6"/>
+<text xml:space="preserve" text-anchor="start" x="505.02" y="-263.9" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">weekly_training_task</text>
+<polygon fill="#f6fbff" stroke="none" points="488.64,-228.4 488.64,-253.6 622.24,-253.6 622.24,-228.4 488.64,-228.4"/>
+<polygon fill="none" stroke="#91adca" points="488.64,-228.4 488.64,-253.6 622.24,-253.6 622.24,-228.4 488.64,-228.4"/>
+<text xml:space="preserve" text-anchor="start" x="494.64" y="-236.6" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="488.64,-203.2 488.64,-228.4 622.24,-228.4 622.24,-203.2 488.64,-203.2"/>
+<polygon fill="none" stroke="#91adca" points="488.64,-203.2 488.64,-228.4 622.24,-228.4 622.24,-203.2 488.64,-203.2"/>
+<text xml:space="preserve" text-anchor="start" x="494.64" y="-211.4" font-family="Microsoft YaHei" font-size="11.00">bigint student_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="488.64,-178 488.64,-203.2 622.24,-203.2 622.24,-178 488.64,-178"/>
+<polygon fill="none" stroke="#91adca" points="488.64,-178 488.64,-203.2 622.24,-203.2 622.24,-178 488.64,-178"/>
+<text xml:space="preserve" text-anchor="start" x="494.64" y="-186.2" font-family="Microsoft YaHei" font-size="11.00">bigint program_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="488.64,-152.8 488.64,-178 622.24,-178 622.24,-152.8 488.64,-152.8"/>
+<polygon fill="none" stroke="#91adca" points="488.64,-152.8 488.64,-178 622.24,-178 622.24,-152.8 488.64,-152.8"/>
+<text xml:space="preserve" text-anchor="start" x="494.64" y="-161" font-family="Microsoft YaHei" font-size="11.00">bigint program_item_id FK</text>
+<polygon fill="#f6fbff" stroke="none" points="488.64,-127.6 488.64,-152.8 622.24,-152.8 622.24,-127.6 488.64,-127.6"/>
+<polygon fill="none" stroke="#91adca" points="488.64,-127.6 488.64,-152.8 622.24,-152.8 622.24,-127.6 488.64,-127.6"/>
+<text xml:space="preserve" text-anchor="start" x="494.64" y="-135.8" font-family="Microsoft YaHei" font-size="11.00">date week_start</text>
+</g>
+<!-- sys_user&#45;&gt;weekly_training_task -->
+<g id="edge18" class="edge">
+<title>sys_user&#45;&gt;weekly_training_task</title>
+<path fill="none" stroke="#57738d" d="M687.41,-806.09C690.54,-802.8 692.44,-800.8 692.44,-800.8 692.44,-800.8 1135.44,-780.8 1135.44,-780.8 1135.44,-780.8 1135.44,-768.8 1135.44,-768.8 1135.44,-768.8 1088.44,-597.6 1088.44,-597.6 1088.44,-597.6 853.44,-330.8 853.44,-330.8 853.44,-330.8 717.8,-273.17 629.54,-235.68"/>
+<polygon fill="#57738d" stroke="#57738d" points="630.74,-233.53 623.34,-233.05 628.83,-238.04 630.74,-233.53"/>
+<text xml:space="preserve" text-anchor="middle" x="1096.45" y="-511.6" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ student</text>
+</g>
+<!-- weekly_task_completion -->
+<g id="node17" class="node">
+<title>weekly_task_completion</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M114.88,-75.6C114.88,-75.6 12,-75.6 12,-75.6 6,-75.6 0,-69.6 0,-63.6 0,-63.6 0,-12 0,-12 0,-6 6,0 12,0 12,0 114.88,0 114.88,0 120.88,0 126.88,-6 126.88,-12 126.88,-12 126.88,-63.6 126.88,-63.6 126.88,-69.6 120.88,-75.6 114.88,-75.6"/>
+<polygon fill="#dbeafe" stroke="none" points="0,-50.4 0,-75.6 126.88,-75.6 126.88,-50.4 0,-50.4"/>
+<polygon fill="none" stroke="#91adca" points="0,-50.4 0,-75.6 126.88,-75.6 126.88,-50.4 0,-50.4"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-60.7" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">weekly_task_completion</text>
+<polygon fill="#f6fbff" stroke="none" points="0,-25.2 0,-50.4 126.88,-50.4 126.88,-25.2 0,-25.2"/>
+<polygon fill="none" stroke="#91adca" points="0,-25.2 0,-50.4 126.88,-50.4 126.88,-25.2 0,-25.2"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-33.4" font-family="Microsoft YaHei" font-size="11.00">bigint task_id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="0,0 0,-25.2 126.88,-25.2 126.88,0 0,0"/>
+<polygon fill="none" stroke="#91adca" points="0,0 0,-25.2 126.88,-25.2 126.88,0 0,0"/>
+<text xml:space="preserve" text-anchor="start" x="6" y="-8.2" font-family="Microsoft YaHei" font-size="11.00">bigint record_id UK</text>
+</g>
+<!-- training_record&#45;&gt;weekly_task_completion -->
+<g id="edge20" class="edge">
+<title>training_record&#45;&gt;weekly_task_completion</title>
+<path fill="none" stroke="#57738d" d="M55.37,-464.58C57.12,-372.08 60.9,-173.08 62.59,-83.78"/>
+<polygon fill="#57738d" stroke="#57738d" points="65.03,-84.05 62.72,-77.01 60.13,-83.96 65.03,-84.05"/>
+<text xml:space="preserve" text-anchor="middle" x="97.41" y="-301.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o| matched_once</text>
+</g>
+<!-- diet_recognition_task&#45;&gt;diet_record -->
+<g id="edge12" class="edge">
+<title>diet_recognition_task&#45;&gt;diet_record</title>
+<path fill="none" stroke="#57738d" d="M171.78,-597.66C163.97,-585.94 158.41,-577.6 158.41,-577.6 158.41,-577.6 153.09,-497.47 149.27,-439.84"/>
+<polygon fill="#57738d" stroke="#57738d" points="151.72,-439.84 148.81,-433.02 146.83,-440.16 151.72,-439.84"/>
+<text xml:space="preserve" text-anchor="middle" x="210.43" y="-511.6" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o| logical_idempotency</text>
+</g>
+<!-- diet_recognition_input -->
+<g id="node5" class="node">
+<title>diet_recognition_input</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M337.92,-431.6C337.92,-431.6 242.97,-431.6 242.97,-431.6 236.97,-431.6 230.97,-425.6 230.97,-419.6 230.97,-419.6 230.97,-342.8 230.97,-342.8 230.97,-336.8 236.97,-330.8 242.97,-330.8 242.97,-330.8 337.92,-330.8 337.92,-330.8 343.92,-330.8 349.92,-336.8 349.92,-342.8 349.92,-342.8 349.92,-419.6 349.92,-419.6 349.92,-425.6 343.92,-431.6 337.92,-431.6"/>
+<polygon fill="#dbeafe" stroke="none" points="230.97,-406.4 230.97,-431.6 349.92,-431.6 349.92,-406.4 230.97,-406.4"/>
+<polygon fill="none" stroke="#91adca" points="230.97,-406.4 230.97,-431.6 349.92,-431.6 349.92,-406.4 230.97,-406.4"/>
+<text xml:space="preserve" text-anchor="start" x="236.97" y="-416.7" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">diet_recognition_input</text>
+<polygon fill="#f6fbff" stroke="none" points="230.97,-381.2 230.97,-406.4 349.92,-406.4 349.92,-381.2 230.97,-381.2"/>
+<polygon fill="none" stroke="#91adca" points="230.97,-381.2 230.97,-406.4 349.92,-406.4 349.92,-381.2 230.97,-381.2"/>
+<text xml:space="preserve" text-anchor="start" x="236.97" y="-389.4" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="230.97,-356 230.97,-381.2 349.92,-381.2 349.92,-356 230.97,-356"/>
+<polygon fill="none" stroke="#91adca" points="230.97,-356 230.97,-381.2 349.92,-381.2 349.92,-356 230.97,-356"/>
+<text xml:space="preserve" text-anchor="start" x="236.97" y="-364.2" font-family="Microsoft YaHei" font-size="11.00">varchar task_id</text>
+<polygon fill="#f6fbff" stroke="none" points="230.97,-330.8 230.97,-356 349.92,-356 349.92,-330.8 230.97,-330.8"/>
+<polygon fill="none" stroke="#91adca" points="230.97,-330.8 230.97,-356 349.92,-356 349.92,-330.8 230.97,-330.8"/>
+<text xml:space="preserve" text-anchor="start" x="236.97" y="-339" font-family="Microsoft YaHei" font-size="11.00">int part_no</text>
+</g>
+<!-- diet_recognition_task&#45;&gt;diet_recognition_input -->
+<g id="edge11" class="edge">
+<title>diet_recognition_task&#45;&gt;diet_recognition_input</title>
+<path fill="none" stroke="#57738d" d="M255.32,-597.66C260.65,-585.94 264.44,-577.6 264.44,-577.6 264.44,-577.6 275.1,-497.47 282.77,-439.84"/>
+<polygon fill="#57738d" stroke="#57738d" points="285.19,-440.27 283.68,-433.01 280.33,-439.62 285.19,-440.27"/>
+<text xml:space="preserve" text-anchor="middle" x="326.73" y="-511.6" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ logical_segments</text>
+</g>
+<!-- training_program_item -->
+<g id="node8" class="node">
+<title>training_program_item</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M520.04,-419C520.04,-419 420.84,-419 420.84,-419 414.84,-419 408.84,-413 408.84,-407 408.84,-407 408.84,-355.4 408.84,-355.4 408.84,-349.4 414.84,-343.4 420.84,-343.4 420.84,-343.4 520.04,-343.4 520.04,-343.4 526.04,-343.4 532.04,-349.4 532.04,-355.4 532.04,-355.4 532.04,-407 532.04,-407 532.04,-413 526.04,-419 520.04,-419"/>
+<polygon fill="#dbeafe" stroke="none" points="408.84,-393.8 408.84,-419 532.04,-419 532.04,-393.8 408.84,-393.8"/>
+<polygon fill="none" stroke="#91adca" points="408.84,-393.8 408.84,-419 532.04,-419 532.04,-393.8 408.84,-393.8"/>
+<text xml:space="preserve" text-anchor="start" x="414.84" y="-404.1" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">training_program_item</text>
+<polygon fill="#f6fbff" stroke="none" points="408.84,-368.6 408.84,-393.8 532.04,-393.8 532.04,-368.6 408.84,-368.6"/>
+<polygon fill="none" stroke="#91adca" points="408.84,-368.6 408.84,-393.8 532.04,-393.8 532.04,-368.6 408.84,-368.6"/>
+<text xml:space="preserve" text-anchor="start" x="414.84" y="-376.8" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="408.84,-343.4 408.84,-368.6 532.04,-368.6 532.04,-343.4 408.84,-343.4"/>
+<polygon fill="none" stroke="#91adca" points="408.84,-343.4 408.84,-368.6 532.04,-368.6 532.04,-343.4 408.84,-343.4"/>
+<text xml:space="preserve" text-anchor="start" x="414.84" y="-351.6" font-family="Microsoft YaHei" font-size="11.00">bigint program_id FK</text>
+</g>
+<!-- training_program&#45;&gt;training_program_item -->
+<g id="edge10" class="edge">
+<title>training_program&#45;&gt;training_program_item</title>
+<path fill="none" stroke="#57738d" d="M470.44,-610.34C470.44,-555.31 470.44,-476.13 470.44,-427"/>
+<polygon fill="#57738d" stroke="#57738d" points="472.89,-427.29 470.44,-420.29 467.99,-427.29 472.89,-427.29"/>
+<text xml:space="preserve" text-anchor="middle" x="492.76" y="-511.6" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o{ items</text>
+</g>
+<!-- training_program&#45;&gt;weekly_training_task -->
+<g id="edge16" class="edge">
+<title>training_program&#45;&gt;weekly_training_task</title>
+<path fill="none" stroke="#57738d" d="M501.13,-610.42C510.05,-592.47 517.44,-577.6 517.44,-577.6 517.44,-577.6 536.44,-431.6 536.44,-431.6 536.44,-431.6 543.1,-351.94 548.53,-286.91"/>
+<polygon fill="#57738d" stroke="#57738d" points="550.95,-287.35 549.09,-280.17 546.07,-286.94 550.95,-287.35"/>
+<text xml:space="preserve" text-anchor="middle" x="590.15" y="-378.2" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">o|&#45;&#45;o{ source_program</text>
+</g>
+<!-- training_program_item&#45;&gt;weekly_training_task -->
+<g id="edge17" class="edge">
+<title>training_program_item&#45;&gt;weekly_training_task</title>
+<path fill="none" stroke="#57738d" d="M471.86,-343.79C472.7,-322.11 473.61,-298.8 473.61,-298.8 473.61,-298.8 478.37,-293.3 485.59,-284.94"/>
+<polygon fill="#57738d" stroke="#57738d" points="487.25,-286.78 489.97,-279.88 483.54,-283.57 487.25,-286.78"/>
+<text xml:space="preserve" text-anchor="middle" x="511.02" y="-301.8" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">o|&#45;&#45;o{ source_item</text>
+</g>
+<!-- training_exercise -->
+<g id="node12" class="node">
+<title>training_exercise</title>
+<path fill="#eff6ff" stroke="none" stroke-width="1.2" d="M777.76,-914.2C777.76,-914.2 709.12,-914.2 709.12,-914.2 703.12,-914.2 697.12,-908.2 697.12,-902.2 697.12,-902.2 697.12,-825.4 697.12,-825.4 697.12,-819.4 703.12,-813.4 709.12,-813.4 709.12,-813.4 777.76,-813.4 777.76,-813.4 783.76,-813.4 789.76,-819.4 789.76,-825.4 789.76,-825.4 789.76,-902.2 789.76,-902.2 789.76,-908.2 783.76,-914.2 777.76,-914.2"/>
+<polygon fill="#dbeafe" stroke="none" points="697.12,-889 697.12,-914.2 789.76,-914.2 789.76,-889 697.12,-889"/>
+<polygon fill="none" stroke="#91adca" points="697.12,-889 697.12,-914.2 789.76,-914.2 789.76,-889 697.12,-889"/>
+<text xml:space="preserve" text-anchor="start" x="703.12" y="-899.3" font-family="Microsoft YaHei" font-weight="bold" font-size="11.00">training_exercise</text>
+<polygon fill="#f6fbff" stroke="none" points="697.12,-863.8 697.12,-889 789.76,-889 789.76,-863.8 697.12,-863.8"/>
+<polygon fill="none" stroke="#91adca" points="697.12,-863.8 697.12,-889 789.76,-889 789.76,-863.8 697.12,-863.8"/>
+<text xml:space="preserve" text-anchor="start" x="703.12" y="-872" font-family="Microsoft YaHei" font-size="11.00">bigint id PK</text>
+<polygon fill="#f6fbff" stroke="none" points="697.12,-838.6 697.12,-863.8 789.76,-863.8 789.76,-838.6 697.12,-838.6"/>
+<polygon fill="none" stroke="#91adca" points="697.12,-838.6 697.12,-863.8 789.76,-863.8 789.76,-838.6 697.12,-838.6"/>
+<text xml:space="preserve" text-anchor="start" x="703.12" y="-846.8" font-family="Microsoft YaHei" font-size="11.00">varchar name</text>
+<polygon fill="#f6fbff" stroke="none" points="697.12,-813.4 697.12,-838.6 789.76,-838.6 789.76,-813.4 697.12,-813.4"/>
+<polygon fill="none" stroke="#91adca" points="697.12,-813.4 697.12,-838.6 789.76,-838.6 789.76,-813.4 697.12,-813.4"/>
+<text xml:space="preserve" text-anchor="start" x="703.12" y="-821.6" font-family="Microsoft YaHei" font-size="11.00">varchar video_url</text>
+</g>
+<!-- coach_student_relation&#45;&gt;weekly_training_task -->
+<g id="edge15" class="edge">
+<title>coach_student_relation&#45;&gt;weekly_training_task</title>
+<path fill="none" stroke="#57738d" d="M813.85,-451.73C760.21,-400.35 683.93,-327.28 628.15,-273.85"/>
+<polygon fill="#57738d" stroke="#57738d" points="629.98,-272.21 623.23,-269.13 626.59,-275.75 629.98,-272.21"/>
+<text xml:space="preserve" text-anchor="middle" x="820.77" y="-378.2" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">o|&#45;&#45;o{ assigned</text>
+</g>
+<!-- weekly_training_task&#45;&gt;weekly_task_completion -->
+<g id="edge19" class="edge">
+<title>weekly_training_task&#45;&gt;weekly_task_completion</title>
+<path fill="none" stroke="#57738d" d="M488.83,-180.08C396.27,-149.34 229.46,-93.94 134.56,-62.42"/>
+<polygon fill="#57738d" stroke="#57738d" points="135.58,-60.18 128.16,-60.29 134.03,-64.83 135.58,-60.18"/>
+<text xml:space="preserve" text-anchor="middle" x="296.28" y="-98.6" font-family="Microsoft YaHei" font-size="10.00" fill="#304b62">||&#45;&#45;o| completed</text>
+</g>
+</g>
+</svg>

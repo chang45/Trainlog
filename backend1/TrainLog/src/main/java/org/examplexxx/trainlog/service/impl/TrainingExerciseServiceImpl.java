@@ -8,6 +8,7 @@ import org.examplexxx.trainlog.entity.TrainingExercise;
 import org.examplexxx.trainlog.utils.TrainingExerciseMediaUtil;
 import org.examplexxx.trainlog.vo.TrainingExerciseVO;
 import org.examplexxx.trainlog.enums.ErrorCode;
+import org.examplexxx.trainlog.enums.ExerciseMuscleGroup;
 import org.examplexxx.trainlog.exception.BizException;
 import org.examplexxx.trainlog.mapper.TrainingExerciseMapper;
 import org.examplexxx.trainlog.service.TrainingExerciseService;
@@ -124,9 +125,19 @@ public class TrainingExerciseServiceImpl implements TrainingExerciseService {
         String url = dto.getVideoUrl() == null ? "" : media.stableUrl(dto.getVideoUrl().trim());
         validateUrl(url);
 
+        ExerciseMuscleGroup group;
+        try {
+            group = ExerciseMuscleGroup.valueOf(dto.getMuscleGroup().trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new BizException(ErrorCode.FIELD_INVALID, "目标肌群");
+        }
+        if (!group.getCategory().equalsIgnoreCase(dto.getCategory().trim())) {
+            throw new BizException(ErrorCode.FIELD_INVALID, "动作分类");
+        }
+
         exercise.setName(dto.getName().trim());
-        exercise.setMuscleGroup(dto.getMuscleGroup().trim().toUpperCase());
-        exercise.setCategory(dto.getCategory().trim().toUpperCase());
+        exercise.setMuscleGroup(group.name());
+        exercise.setCategory(group.getCategory());
         exercise.setDifficulty(dto.getDifficulty().trim().toUpperCase());
         exercise.setEquipment(dto.getEquipment() == null ? null : dto.getEquipment().trim());
         exercise.setDescription(dto.getDescription());

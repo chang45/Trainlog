@@ -1,0 +1,13 @@
+flowchart TB
+    REQ[需求与非功能约束] --> LOG[逻辑视图<br/>功能分块/协作]
+    LOG --> DATA[数据视图<br/>实体/存储/一致性]
+    LOG --> DEV[开发视图<br/>包结构/构建]
+    LOG --> RUN[运行视图<br/>进程/并发/异步]
+    DEV --> PHY[物理视图<br/>部署/网络/中间件]
+    RUN --> PHY
+    DATA --> PHY
+    ADR[ADR 决策记录] -.约束.-> LOG
+    ADR -.约束.-> DATA
+    ADR -.约束.-> DEV
+    ADR -.约束.-> RUN
+    ADR -.约束.-> PHY

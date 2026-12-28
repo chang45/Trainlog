@@ -504,7 +504,8 @@ public class CoachServiceImpl implements CoachService {
 
     @Override
     public Long linkRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type) {
-        // 训练记录事务已持有学员写锁，自动生成快照并分配唯一任务。
+        // 训练记录事务已持有学员写锁：同一天、同种训练只分配一个任务，记录仍可独立保存。
+        if (taskId == null && mapper.dailyCompletion(studentId, date, type) != null) return null;
         if (taskId == null && date != null) {
             LocalDate weekStart = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             LocalDate currentWeek = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -516,6 +517,8 @@ public class CoachServiceImpl implements CoachService {
         if (!matchesRecord(task, studentId, date, category, type))
             throw new BizException(ErrorCode.WEEK_TASK_INVALID);
         if (task.getRecordId() != null) throw new BizException(ErrorCode.WEEK_TASK_COMPLETED);
+        // 显式指定任务也不能绕过同日同类限制。
+        if (mapper.dailyCompletion(studentId, date, type) != null) return null;
         mapper.insertCompletion(taskId, recordId);
         return taskId;
     }
@@ -537,5 +540,16 @@ public class CoachServiceImpl implements CoachService {
         }
         mapper.deleteCompletionByRecord(recordId);
         return linkRecord(recordId, studentId, taskId, date, category, type);
+    }
+
+    @Override
+    public void releaseRecord(Long recordId, Long studentId, LocalDate date, String type) {
+        WeeklyTaskVO current = mapper.taskByRecord(recordId);
+        if (current == null) return;
+        mapper.deleteCompletionByRecord(recordId);
+        // 只修改完成凭据，不删除其他训练。还有同日同类记录，就延续原完成状态。
+        if (mapper.dailyCompletion(studentId, date, type) != null) return;
+        Long replacement = mapper.replacementRecord(studentId, date, type, recordId);
+        if (replacement != null) mapper.insertCompletion(current.getId(), replacement);
     }
 }

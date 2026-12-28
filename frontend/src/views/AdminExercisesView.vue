@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   createAdminExercise,
   deleteAdminExercise,
@@ -8,8 +8,9 @@ import {
   uploadAdminVideo
 } from '../api/admin'
 import { askConfirm } from '../utils/confirm'
-import { getExerciseVideo, refreshExerciseMedia } from '../utils/exerciseVideo'
+import { exerciseMedia, getExerciseVideo, refreshExerciseMedia } from '../utils/exerciseVideo'
 import { showToast } from '../utils/toast'
+import { EXERCISE_GROUPS } from '../utils/workouts'
 
 const exercises = ref([])
 const loading = ref(true)
@@ -18,15 +19,7 @@ const editingId = ref(null)
 const saving = ref(false)
 const uploading = ref(false)
 
-const MUSCLES = [
-  { value: 'CHEST', label: '胸' },
-  { value: 'BACK', label: '背' },
-  { value: 'LEG', label: '腿' },
-  { value: 'SHOULDER', label: '肩' },
-  { value: 'ARM', label: '手臂' },
-  { value: 'CORE', label: '核心' },
-  { value: 'CARDIO', label: '有氧' }
-]
+const MUSCLES = EXERCISE_GROUPS
 
 const CATEGORIES = [
   { value: 'STRENGTH', label: '力量' },
@@ -53,11 +46,16 @@ const form = reactive({
   videoUrl: ''
 })
 
+watch(() => form.muscleGroup, group => {
+  form.category = group === 'CARDIO' ? 'CARDIO' : 'STRENGTH'
+}, { flush: 'sync' })
 const preview = computed(() => {
   const item = exercises.value.find((row) => row.id === editingId.value)
-  return item && item.videoUrl === form.videoUrl ? item.playbackUrl : ''
+  return item && (item.videoUrl || '') === form.videoUrl && item.name === form.name
+    ? exerciseMedia(item).video
+    : getExerciseVideo(form.videoUrl)
 })
-const withVideo = computed(() => exercises.value.filter((item) => getExerciseVideo(item.videoUrl)).length)
+const withVideo = computed(() => exercises.value.filter(item => exerciseMedia(item).video).length)
 
 async function load() {
   loading.value = true
@@ -202,7 +200,7 @@ onMounted(load)
             <td>{{ item.category === 'CARDIO' ? '有氧' : '力量' }}</td>
             <td>{{ DIFFICULTY_LABEL[item.difficulty] || item.difficulty }}</td>
             <td>
-              <span v-if="getExerciseVideo(item.videoUrl)" class="video-ok">{{ item.playbackUrl ? 'OSS' : '已配' }}</span>
+              <span v-if="exerciseMedia(item).video" class="video-ok">{{ exerciseMedia(item).builtIn ? '内置解剖' : item.playbackUrl ? 'OSS' : '已配' }}</span>
               <span v-else class="video-none">无</span>
             </td>
             <td class="ops">
@@ -233,7 +231,7 @@ onMounted(load)
             </label>
             <label class="field">
               <span>分类 *</span>
-              <select v-model="form.category">
+              <select v-model="form.category" disabled>
                 <option v-for="c in CATEGORIES" :key="c.value" :value="c.value">{{ c.label }}</option>
               </select>
             </label>

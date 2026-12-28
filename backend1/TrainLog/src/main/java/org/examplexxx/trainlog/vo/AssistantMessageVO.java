@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 public class AssistantMessageVO {
 
     private Long id;
+    private Long conversationId;
 
     /** USER / ASSISTANT */
     private String role;

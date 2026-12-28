@@ -96,8 +96,15 @@
     <sql id="taskColumns">
         t.id, t.student_id, t.program_id, t.program_item_id, t.coach_relation_id, t.created_by,
         t.week_start, t.scheduled_date, t.category, t.type, t.target_duration, t.target_distance, t.note,
-        p.name AS program_name, c.record_id, r.training_date, r.duration_minutes AS actual_duration,
-        r.distance_km AS actual_distance
+        p.name AS program_name, c.record_id, r.training_date,
+        (SELECT SUM(rr.duration_minutes) FROM training_record rr
+          WHERE rr.user_id=r.user_id AND rr.training_date=r.training_date AND rr.type=r.type) AS actual_duration,
+        (SELECT SUM(rr.distance_km) FROM training_record rr
+          WHERE rr.user_id=r.user_id AND rr.training_date=r.training_date AND rr.type=r.type) AS actual_distance,
+        (SELECT COUNT(*) FROM training_record rr
+          WHERE rr.user_id=r.user_id AND rr.training_date=r.training_date AND rr.type=r.type) AS record_count,
+        (SELECT COALESCE(SUM(rr.calories),0) FROM training_record rr
+          WHERE rr.user_id=r.user_id AND rr.training_date=r.training_date AND rr.type=r.type) AS actual_calories
     </sql>
     <select id="taskById" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
         SELECT <include refid="taskColumns"/> FROM weekly_training_task t
@@ -105,7 +112,7 @@
         LEFT JOIN weekly_task_completion c ON c.task_id = t.id
         LEFT JOIN training_record r ON r.id = c.record_id WHERE t.id = #{id}
     </select>
-    <!-- 每次训练只抢占一个未完成任务，优先精确项目和当天安排。 -->
+    <!-- 每天每种训练只抢占一个未完成任务，优先精确项目和当天安排。 -->
     <select id="nextMatchingTask" resultType="java.lang.Long">
         SELECT t.id FROM weekly_training_task t
         LEFT JOIN training_program p ON p.id = t.program_id
@@ -190,6 +197,19 @@
     <insert id="insertCompletion">
         INSERT INTO weekly_task_completion(task_id, record_id) VALUES (#{taskId}, #{recordId})
     </insert>
+    <select id="dailyCompletion" resultType="java.lang.Long">
+        SELECT c.task_id FROM training_record r
+        JOIN weekly_task_completion c ON c.record_id = r.id
+        WHERE r.user_id = #{studentId} AND r.training_date = #{date} AND r.type = #{type}
+        ORDER BY c.task_id LIMIT 1 FOR UPDATE
+    </select>
+    <select id="replacementRecord" resultType="java.lang.Long">
+        SELECT r.id FROM training_record r
+        LEFT JOIN weekly_task_completion c ON c.record_id = r.id
+        WHERE r.user_id = #{studentId} AND r.training_date = #{date} AND r.type = #{type}
+          AND r.id != #{excludedId} AND c.record_id IS NULL
+        ORDER BY r.id LIMIT 1 FOR UPDATE
+    </select>
     <select id="taskByRecord" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
         SELECT <include refid="taskColumns"/> FROM weekly_training_task t
         LEFT JOIN training_program p ON p.id = t.program_id

@@ -55,6 +55,10 @@ public interface CoachMapper {
     int deletePendingByRelation(@Param("relationId") Long relationId);
     int deletePendingForCoach(@Param("coachId") Long coachId);
     int insertCompletion(@Param("taskId") Long taskId, @Param("recordId") Long recordId);
+    Long dailyCompletion(@Param("studentId") Long studentId, @Param("date") LocalDate date,
+                         @Param("type") String type);
+    Long replacementRecord(@Param("studentId") Long studentId, @Param("date") LocalDate date,
+                           @Param("type") String type, @Param("excludedId") Long excludedId);
     WeeklyTaskVO taskByRecord(@Param("recordId") Long recordId);
     int deleteCompletionByRecord(@Param("recordId") Long recordId);
     List<CoachStudentVO> students(@Param("coachId") Long coachId, @Param("weekStart") LocalDate weekStart);

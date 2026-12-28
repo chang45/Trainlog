@@ -24,6 +24,8 @@ public class WeeklyTaskVO {
     private Long recordId;
     private LocalDate trainingDate;
     private Integer actualDuration;
+    private Integer recordCount;
+    private Integer actualCalories;
     private BigDecimal actualDistance;
     private String status;
 }

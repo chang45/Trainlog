@@ -37,6 +37,12 @@ const editingItem = ref(null)
 
 const selected = computed(() => programs.value.find((program) => program.id === selectedId.value) || null)
 const selectedCoachPlan = computed(() => selected.value?.source === 'COACH')
+const planDescription = computed(() => {
+  const description = selected.value?.description?.trim()
+  return selectedCoachPlan.value
+    ? ['教练制定', goalLabel(selected.value.goal), description].filter(Boolean).join(' · ')
+    : description
+})
 const snapshotMode = computed(() => selectedCoachPlan.value || weekOffset.value < 0)
 // 当前个人计划与教练安排共享一份周任务清单，其他个人模板仍可单独查看。
 function includesTask(task) {
@@ -65,7 +71,7 @@ const weekStart = computed(() => addDays(mondayOf(new Date()), weekOffset.value 
 const weekEnd = computed(() => addDays(weekStart.value, 6))
 const weekRangeLabel = computed(
   () =>
-    `${weekStart.value.getMonth() + 1} 月 ${weekStart.value.getDate()} 日 至 ${weekEnd.value.getMonth() + 1} 月 ${weekEnd.value.getDate()} 日`
+    `${weekStart.value.getMonth() + 1}月${weekStart.value.getDate()}日 至 ${weekEnd.value.getMonth() + 1}月${weekEnd.value.getDate()}日`
 )
 
 const weekMatches = computed(() => {
@@ -109,6 +115,8 @@ function planNote(item) {
 }
 
 function recordText(record, task) {
+  if (task?.recordCount) return [task.trainingDate, task.recordCount + ' 个动作', task.actualDuration + ' 分钟',
+    task.actualDistance ? task.actualDistance + ' 公里' : ''].filter(Boolean).join(' · ')
   if (!record) return [task?.trainingDate, task?.actualDuration ? `${task.actualDuration} 分钟` : '', task?.actualDistance ? `${task.actualDistance} 公里` : ''].filter(Boolean).join(' · ')
   const date = record.trainingDate ? record.trainingDate.slice(5).replace('-', '/') : ''
   const load = formatLoad(record)
@@ -130,6 +138,7 @@ const weekBurnedCalories = computed(() => {
 })
 
 function doneCalories(item) {
+  if (item.actualCalories != null) return Number(item.actualCalories)
   const record = matchedWeekRecord(item)
   return record && record.calories ? Number(record.calories) : 0
 }
@@ -375,10 +384,10 @@ onMounted(loadPrograms)
 
 <template>
   <div class="plan-page">
-    <header class="page-head">
+    <header class="page-head compact-head">
       <div class="page-head-text">
-        <h1 class="page-title">训练计划</h1>
-        <p class="page-sub">记录同一项目的训练后，对应计划项会自动打卡。</p>
+        <h1 class="page-title">训练计划<span v-if="visiblePrograms.length" class="plan-count">{{ visiblePrograms.length }}</span></h1>
+        <p class="page-sub">同一天同一训练类型只完成一项周任务，不同动作可分别记录。</p>
       </div>
       <div v-if="programs.length" class="page-actions">
         <button class="btn" type="button" @click="openCreateProgram">
@@ -405,10 +414,11 @@ onMounted(loadPrograms)
     </section>
 
     <div v-if="loading" class="plan-layout">
-      <div class="panel plan-rail">
-        <div class="skeleton" style="height: 24px; width: 40%"></div>
-        <div class="skeleton" style="height: 64px; margin-top: 16px"></div>
-        <div class="skeleton" style="height: 64px; margin-top: 8px"></div>
+      <div class="panel plan-rail" aria-hidden="true">
+        <div class="plan-rail-head"><div class="skeleton" style="height: 20px; width: 40%"></div></div>
+        <div class="plan-option-list">
+          <div v-for="i in 2" :key="i" class="skeleton plan-placeholder"></div>
+        </div>
       </div>
       <div class="plan-detail">
         <div class="skeleton" style="height: 28px; width: 40%"></div>
@@ -430,7 +440,7 @@ onMounted(loadPrograms)
     </div>
 
     <div v-else class="plan-layout">
-      <aside class="panel plan-rail">
+      <aside class="panel plan-rail" aria-label="我的计划">
         <div class="plan-rail-head">
           <h2 class="panel-title">我的计划</h2>
           <span class="caption">{{ visiblePrograms.length }}</span>
@@ -442,6 +452,8 @@ onMounted(loadPrograms)
             :key="program.id"
             class="plan-option"
             :class="{ selected: program.id === selectedId }"
+            :aria-pressed="program.id === selectedId"
+            :title="program.name"
             type="button"
             @click="selectProgram(program.id)"
           >
@@ -458,16 +470,16 @@ onMounted(loadPrograms)
         <div class="plan-detail-head">
           <div class="plan-detail-text">
             <h2 class="plan-detail-title">{{ selected.name }}</h2>
-            <p class="plan-detail-sub"><template v-if="selectedCoachPlan">教练制定 · {{ goalLabel(selected.goal) }}<template v-if="selected.description"> · </template></template>{{ selected.description || (selectedCoachPlan ? '' : '暂无描述') }}</p>
+            <p v-if="planDescription" class="plan-detail-sub">{{ planDescription }}</p>
           </div>
-          <div class="plan-detail-actions">
-            <button v-if="selected.source !== 'COACH' && !selected.active" class="btn btn-ghost btn-sm" type="button"
+          <div v-if="!selectedCoachPlan" class="plan-detail-actions">
+            <button v-if="!selected.active" class="btn btn-ghost btn-sm" type="button"
                     @click="onActivate(selected)">设为当前</button>
-            <button v-if="selected.source !== 'COACH'" class="icon-btn" type="button" title="编辑计划" @click="openEditProgram(selected)">
-              <AppIcon name="edit" :size="16" />
+            <button class="icon-btn" type="button" title="编辑计划" aria-label="编辑计划" @click="openEditProgram(selected)">
+              <AppIcon name="edit" :size="18" />
             </button>
-            <button v-if="selected.source !== 'COACH'" class="icon-btn danger" type="button" title="删除计划" @click="onDeleteProgram(selected)">
-              <AppIcon name="trash" :size="16" />
+            <button class="icon-btn danger" type="button" title="删除计划" aria-label="删除计划" @click="onDeleteProgram(selected)">
+              <AppIcon name="trash" :size="18" />
             </button>
           </div>
         </div>
@@ -546,8 +558,8 @@ onMounted(loadPrograms)
                 </div>
               </div>
               <div v-if="item.weeklyTask && (item.targetDuration != null || item.targetDistance != null)" class="plan-item-targets">
-                <span v-if="item.targetDuration != null"><AppIcon name="clock" :size="14" /> {{ item.targetDuration }} 分钟</span>
-                <span v-if="item.targetDistance != null"><AppIcon name="route" :size="14" /> {{ item.targetDistance }} 公里</span>
+                <span v-if="item.targetDuration != null"><AppIcon name="clock" :size="14" /> {{ item.actualDuration || 0 }} / {{ item.targetDuration }} 分钟 · {{ Math.round((item.actualDuration || 0)/item.targetDuration*100) }}%</span>
+                <span v-if="item.targetDistance != null && Number(item.targetDistance)>0"><AppIcon name="route" :size="14" /> {{ item.actualDistance || 0 }} / {{ item.targetDistance }} 公里 · {{ Math.round((item.actualDistance || 0)/item.targetDistance*100) }}%</span>
               </div>
               <p v-if="planNote(item)" class="plan-item-note">{{ planNote(item) }}</p>
               <div class="plan-item-footer">
@@ -640,6 +652,7 @@ onMounted(loadPrograms)
 <style scoped>
 .plan-page { max-width: 1320px; margin: 0 auto; color: #20372c; }
 .plan-page .page-head { margin-bottom: 24px; align-items: center; }
+.plan-count { display: none; }
 .plan-page .page-title { font-size: clamp(27px, 2.8vw, 36px); letter-spacing: -.04em; }
 .plan-page .page-title::before { background: #438f59; box-shadow: .3em 0 #a3cda6; }
 .plan-page .page-sub { margin-top: 7px; color: #77887a; font-size: 13px; }
@@ -667,14 +680,15 @@ onMounted(loadPrograms)
 .plan-rail-head { padding: 0 11px 13px; margin-bottom: 5px; border-bottom: 1px solid #eef1eb; }
 .plan-rail-head .panel-title { font-size: 15px; }
 .plan-option-list { gap: 5px; margin: 9px 0 0; }
+.plan-placeholder { height: 68px; }
 .plan-option { border: 1px solid transparent; border-radius: 10px; padding: 13px 12px; transition: background .16s, border-color .16s; }
 .plan-option:is(:hover, :focus-visible) { transform: none; box-shadow: none; background: #f2f7ef; }
 .plan-option.selected { background: #edf5e9; border-color: #cae0cd; box-shadow: inset 3px 0 #4c9563; }
 .plan-option-name { font-weight: 650; }.plan-option.selected .plan-option-name { color: #28593c; }
 .plan-option-dot { background: #4c9563; }
 .plan-detail-head { align-items: center; padding: 2px 0 18px; margin: 0 0 18px; border-bottom: 1px solid #e2e9e0; }
-.plan-detail-title { font-size: clamp(21px, 2vw, 28px); line-height: 1.25; font-weight: 750; letter-spacing: -.03em; }
-.plan-detail-sub { color: #819084; font-size: 12px; }
+.plan-detail-title { font-size: clamp(21px, 2vw, 28px); line-height: 1.25; font-weight: 750; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.plan-detail-sub { color: #617368; font-size: 13px; overflow-wrap: anywhere; }
 .plan-detail-actions .icon-btn { width: 34px; height: 34px; border-radius: 8px; }
 .plan-toolbar { gap: 12px; padding: 0 0 15px; margin: 0 0 16px; border-bottom: 1px solid #e5ebe3; }
 .plan-toolbar .seg { padding: 3px; border-radius: 9px; background: #e9f0e8; }
@@ -712,6 +726,64 @@ onMounted(loadPrograms)
 .coach-week-task:disabled { opacity: 1; cursor: default; }
 .plan-item-meta { min-width: 0; color: #657569; overflow-wrap: anywhere; }
 @media (max-width: 1050px) { .coach-week-strip { grid-template-columns: 1fr auto; }.coach-week-tasks { grid-column: 1 / -1; grid-row: 2; }.plan-layout { grid-template-columns: 215px minmax(0, 1fr); gap: 17px; } }
-@media (max-width: 760px) { .plan-layout { grid-template-columns: 1fr; }.plan-rail { position: static; }.plan-option-list { flex-direction: row; overflow-x: auto; }.plan-option { flex: 0 0 170px; }.plan-detail-head { margin-top: 4px; }.coach-week-strip { margin-bottom: 18px; } }
-@media (max-width: 560px) { .coach-week-strip { padding: 16px; gap: 12px; }.coach-week-action { grid-column: 2; grid-row: 1; }.plan-toolbar { align-items: stretch; }.plan-week-nav { order: 3; width: 100%; justify-content: space-between; }.plan-toolbar-end { margin-left: auto; width: auto; }.progress-panel { padding: 19px; gap: 15px; }.progress-percent { width: 66px; }.plan-item-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .plan-page .page-head { margin-bottom: 12px; }
+  .plan-page .page-title { font-size: 23px; gap: 8px; }
+  .plan-page .page-sub { margin: 0; line-height: 18px; }
+  .plan-count {
+    display: inline-grid;
+    place-items: center;
+    height: 22px;
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: #e1eee4;
+    color: #285d3d;
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+  .plan-layout { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .plan-rail { position: static; padding: 6px; border-radius: 15px; }
+  .plan-rail-head { display: none; }
+  .plan-option-list { flex-flow: row wrap; gap: 5px; margin: 0; }
+  .plan-option, .plan-placeholder { flex: 1 1 128px; min-width: 0; }
+  .plan-placeholder { height: 56px; }
+  .plan-option { gap: 2px; padding: 8px 10px; }
+  .plan-option:only-child { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
+  .plan-option:only-child .plan-option-meta { margin-left: auto; flex: none; }
+  .plan-detail-head {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 2px 8px;
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+  }
+  .plan-detail-text { display: contents; }
+  .plan-detail-title { font-size: 19px; line-height: 26px; }
+  .plan-detail-sub { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+  .plan-detail-actions { grid-column: 2; grid-row: 1; gap: 2px; }
+  .plan-detail-actions .icon-btn { width: 40px; height: 40px; }
+  .plan-detail-actions .btn { padding: 0 9px; height: 38px; }
+  .plan-toolbar { gap: 6px 8px; align-items: center; padding: 0; margin-bottom: 10px; border: 0; }
+  .plan-toolbar-end { width: auto; margin-left: auto; gap: 4px; }
+  .plan-toolbar-end .icon-btn, .plan-week-nav .icon-btn { width: 38px; height: 38px; }
+  .plan-toolbar-end .btn { height: 38px; }
+  .plan-week-nav { order: 3; width: 100%; gap: 2px; justify-content: space-between; }
+  .plan-week-label { padding: 0; }
+  .plan-week-nav .text-button { font-size: 12px; min-height: 38px; }
+  .progress-panel, .progress-loading { min-height: 96px; margin-bottom: 12px; }
+  .progress-panel { padding: 14px 16px; gap: 14px; }
+  .progress-percent { width: 64px; }
+  .progress-title { font-size: 16px; line-height: 22px; }
+  .progress-foot { gap: 2px 12px; margin-top: 4px; }
+  .coach-week-strip { margin-bottom: 12px; }
+}
+@media (max-width: 560px) {
+  .coach-week-strip { padding: 16px; gap: 12px; }
+  .coach-week-action { grid-column: 2; grid-row: 1; }
+  .plan-item-grid { grid-template-columns: 1fr; }
+  .plan-item-card { padding: 13px 14px; gap: 8px; }
+}
 </style>

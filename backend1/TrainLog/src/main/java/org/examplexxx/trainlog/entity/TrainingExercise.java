@@ -15,7 +15,7 @@ public class TrainingExercise {
     /** 动作名称 */
     private String name;
 
-    /** 目标肌群：CHEST/BACK/LEG/SHOULDER/ARM/CORE/CARDIO */
+    /** 目标肌群：CHEST/BACK/LEG/HIPS/SHOULDER/ARM/CORE/CARDIO */
     private String muscleGroup;
 
     /** STRENGTH-力量 / CARDIO-有氧 */

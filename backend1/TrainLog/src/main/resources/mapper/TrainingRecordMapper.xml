@@ -6,7 +6,7 @@
     <select id="findPage" resultType="org.examplexxx.trainlog.entity.TrainingRecord">
         SELECT
         id, user_id, title, category, type, training_date, duration_minutes,
-        distance_km, sets, reps, weight_kg, calories, intensity, notes, created_at, updated_at,
+        distance_km, sets, reps, weight_kg, calories, calorie_status, calorie_source, intensity, notes, created_at, updated_at,
         (SELECT c.task_id FROM weekly_task_completion c WHERE c.record_id = training_record.id) AS task_id
         FROM training_record
         WHERE user_id = #{userId}
@@ -40,7 +40,7 @@
     <select id="findAll" resultType="org.examplexxx.trainlog.entity.TrainingRecord">
         SELECT
         id, user_id, title, category, type, training_date, duration_minutes,
-        distance_km, sets, reps, weight_kg, calories, intensity, notes, created_at, updated_at,
+        distance_km, sets, reps, weight_kg, calories, calorie_status, calorie_source, intensity, notes, created_at, updated_at,
         (SELECT c.task_id FROM weekly_task_completion c WHERE c.record_id = training_record.id) AS task_id
         FROM training_record
         WHERE user_id = #{userId}
@@ -130,10 +130,13 @@
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO training_record
             (user_id, title, category, type, training_date, duration_minutes,
-             distance_km, sets, reps, weight_kg, calories, intensity, notes, created_at, updated_at)
+             distance_km, sets, reps, weight_kg, calories, intensity, notes, created_at, updated_at,
+             calorie_status, calorie_source, calorie_job_id, calorie_attempts, calorie_available_at)
         VALUES
             (#{userId}, #{title}, #{category}, #{type}, #{trainingDate}, #{durationMinutes},
-             #{distanceKm}, #{sets}, #{reps}, #{weightKg}, #{calories}, #{intensity}, #{notes}, #{createdAt}, #{updatedAt})
+             #{distanceKm}, #{sets}, #{reps}, #{weightKg}, #{calories}, #{intensity}, #{notes}, #{createdAt}, #{updatedAt},
+             #{calorieStatus}, #{calorieSource}, #{calorieJobId}, #{calorieAttempts},
+             CASE WHEN #{calorieJobId,jdbcType=VARCHAR} IS NOT NULL THEN CURRENT_TIMESTAMP(6) ELSE NULL END)
     </insert>
 
     <!-- 7. 按 id + userId 查询（数据隔离） -->
@@ -151,11 +154,16 @@
             <if test="type != null and type != ''">type = #{type},</if>
             <if test="trainingDate != null">training_date = #{trainingDate},</if>
             <if test="durationMinutes != null">duration_minutes = #{durationMinutes},</if>
-            <if test="distanceKm != null">distance_km = #{distanceKm},</if>
-            <if test="sets != null">sets = #{sets},</if>
-            <if test="reps != null">reps = #{reps},</if>
-            <if test="weightKg != null">weight_kg = #{weightKg},</if>
-            <if test="calories != null">calories = #{calories},</if>
+            distance_km = #{distanceKm},
+            sets = #{sets},
+            reps = #{reps},
+            weight_kg = #{weightKg},
+            calories = #{calories},
+            calorie_status = #{calorieStatus},
+            calorie_source = #{calorieSource},
+            calorie_job_id = #{calorieJobId},
+            calorie_attempts = #{calorieAttempts},
+            calorie_available_at = CASE WHEN #{calorieJobId,jdbcType=VARCHAR} IS NOT NULL THEN CURRENT_TIMESTAMP(6) ELSE NULL END,
             <if test="intensity != null">intensity = #{intensity},</if>
             <if test="notes != null">notes = #{notes},</if>
             updated_at = #{updatedAt}

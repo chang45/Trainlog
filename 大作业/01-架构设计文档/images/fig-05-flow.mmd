@@ -1,0 +1,32 @@
+flowchart LR
+    subgraph Client["客户端"]
+        FE[Vue 3 SPA<br/>Vite 构建]
+    end
+
+    subgraph Server["应用服务器"]
+        API[Spring Boot 应用<br/>REST + WebSocket]
+        EXEC[异步线程池<br/>assistantExecutor / oplogExecutor]
+    end
+
+    subgraph Middleware["中间件"]
+        MQ[RabbitMQ]
+        RD[Redis]
+    end
+
+    subgraph Storage["存储"]
+        DB[(MySQL)]
+        OSS[(阿里云 OSS)]
+    end
+
+    EXT[火山方舟 Ark]
+
+    FE -->|HTTP /api| API
+    FE <-->|WebSocket /ws/chat| API
+    API --> DB
+    API --> RD
+    API -->|发布识别任务| MQ
+    MQ -->|消费| API
+    API -->|上传图片| OSS
+    API -->|异步生成| EXEC
+    EXEC -->|调用| EXT
+    API -->|同步调用| EXT

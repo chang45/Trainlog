@@ -6,8 +6,9 @@
 
 | 模块 | 说明 |
 | --- | --- |
-| 训练记录 | 增删改查、按类型/日期筛选、CSV 导出 |
-| 训练计划 | 周计划模板、计划项管理、任务完成匹配 |
+| 训练记录 | 增删改查、连续记录单个动作、按类型/日期筛选、CSV 导出 |
+| 训练会话 | 会话草稿、多动作原子保存、逐组重量和次数、组间休息倒计时、动作库关联 |
+| 训练计划 | 周计划模板、计划项管理、按训练日期与类型自动完成（同日同种训练只计一次） |
 | 教练协作 | 邀请绑定、查看授权学员记录、创建与修改周计划、撤销授权 |
 | 饮食管理 | 按餐次记录、图片 AI 识别（MQ 异步） |
 | AI 分析 | 训练热量、每日热量（BMR/TDEE）、蛋白质目标 |
@@ -16,6 +17,10 @@
 | 成就 | 10 类徽章动态计算 |
 | 动作库 | 42 个动作、肌群筛选、教学视频 |
 | 数据统计 | 7/30/90 天训练量、类型分布 |
+| 训练洞察 | 日历、肌群分布、个人最大负重与单次动作训练容量、基于真实记录的 AI 周报 |
+| 动作进步曲线 | 按具体动作、30/90/365 天查询每日最大负重、总次数和容量趋势 |
+| AI 多会话 | 独立对话、停止生成、重新生成最新回复、后台完成通知 |
+| 消息通知 | 教练计划、成就解锁、到期训练提醒与已读状态（站内同步） |
 | 管理员 | 用户角色管理、动作/视频库、失败识别任务重试 |
 
 ## 技术栈
@@ -46,6 +51,10 @@ docker compose up -d --build
 > 首次启动会构建后端 jar 与前端 dist，需要几分钟（取决于网络）。
 > MySQL 首次启动会自动建表并导入动作库。已有动作库先执行 `backend1/TrainLog/sql/training_exercise_expansion.sql` 补齐动作，再执行 `backend1/TrainLog/sql/training_exercise_oss.sql` 迁移旧的本地地址。
 > 升级修改密码功能时，已有数据库请先执行 `backend1/TrainLog/sql/password_version_upgrade.sql`，为用户表补充密码版本。脚本可重复执行，新库已包含该字段。登录后点击头像，进入「账号设置 → 修改密码」。新密码需 8 至 64 位，包含英文字母和数字，并与原密码不同。修改成功后所有设备需重新登录。`PUT /api/auth/password` 仅接收 `currentPassword` 和 `newPassword`，确认密码只在页面校验。每个账号每分钟默认最多验证 5 次，可以通过 `app.security.password-change-per-minute` 调整。
+> 从旧版升级日训练计数规则时，备份数据库并停止旧后端，再对现有数据库执行 `backend1/TrainLog/sql/weekly_task_daily_credit.sql`，去掉同日同类重复的完成关联；所有训练记录与计划保留不变。新建数据库不需要该脚本。
+> 升级训练会话功能的旧库需先执行 `backend1/TrainLog/sql/workout_upgrade.sql`（仅新增四张表，可重复执行，不改写现有训练记录），然后更新前后端。站内通知在打开通知页时同步，登录后前台定期刷新；AI 周报复用现有小练助手。
+> 升级自动热量估算功能时，已有数据库先执行 `backend1/TrainLog/sql/training_calorie_async.sql`（可重复执行，仅新增字段和索引，不自动回算历史记录）。快速记录和完整训练保存后由独立后台线程池估算热量，AI 不可用时以 MET 公式兜底；手动填写热量优先。数据库任务状态支持多实例抢占、有限重试和超时恢复。
+> 升级 AI 多会话前先备份数据库并执行 `backend1/TrainLog/sql/assistant_conversations.sql`，已有消息进入各用户的「历史对话」，脚本可重复执行。同一用户仍只允许一个后台生成任务，可切换其他会话或页面。停止生成保留已写回内容；重新生成最新回复保留旧版本但不加入后续上下文。
 
 教学视频和封面使用私有 OSS。数据库存储不带签名的完整地址，后端通过 `TRAINLOG_OSS_*` 配置生成临时播放链接。部署时需配置对应存储桶的读取权限，管理员上传还需要写入教学视频目录的权限。
 
@@ -60,6 +69,7 @@ mysql -u root -p trainlog < backend1/TrainLog/sql/00-schema.sql
 mysql -u root -p --default-character-set=utf8mb4 trainlog < backend1/TrainLog/sql/training_exercise.sql
 mysql -u root -p --default-character-set=utf8mb4 trainlog < backend1/TrainLog/sql/training_exercise_videos.sql
 mysql -u root -p --default-character-set=utf8mb4 trainlog < backend1/TrainLog/sql/training_exercise_expansion.sql
+mysql -u root -p --default-character-set=utf8mb4 trainlog < backend1/TrainLog/sql/training_exercise_catalog.sql
 
 # 2. 启动后端
 cd backend1/TrainLog

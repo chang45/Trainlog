@@ -1,6 +1,7 @@
 package org.examplexxx.trainlog.service.impl;
 
 import com.volcengine.ark.runtime.model.responses.constant.ResponsesConstants;
+import com.volcengine.ark.runtime.model.responses.common.ResponsesThinking;
 import com.volcengine.ark.runtime.model.responses.content.InputContentItemText;
 import com.volcengine.ark.runtime.model.responses.content.OutputContentItem;
 import com.volcengine.ark.runtime.model.responses.content.OutputContentItemText;
@@ -31,10 +32,12 @@ import org.examplexxx.trainlog.mapper.AuthMapper;
 import org.examplexxx.trainlog.mapper.DietRecordMapper;
 import org.examplexxx.trainlog.mapper.TrainingRecordMapper;
 import org.examplexxx.trainlog.mapper.UserNutritionTargetMapper;
+import org.examplexxx.trainlog.mapper.WorkoutMapper;
 import org.examplexxx.trainlog.properties.ArkProperties;
 import org.examplexxx.trainlog.service.AssistantService;
 import org.examplexxx.trainlog.vo.AssistantChatResultVO;
 import org.examplexxx.trainlog.vo.AssistantMessageVO;
+import org.examplexxx.trainlog.vo.AssistantConversationVO;
 import org.examplexxx.trainlog.vo.AssistantOverviewVO;
 import org.examplexxx.trainlog.vo.TrainingStatsVO;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -48,6 +51,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -91,11 +96,13 @@ public class AssistantServiceImpl implements AssistantService {
     private final UserNutritionTargetMapper nutritionTargetMapper;
     private final TrainingRecordMapper trainingRecordMapper;
     private final DietRecordMapper dietRecordMapper;
+    private final WorkoutMapper workoutMapper;
     private final Executor assistantExecutor;
     private final Executor assistantStreamExecutor;
     private final TransactionTemplate transactionTemplate;
+    private final ConcurrentHashMap<Long, FutureTask<Void>> running = new ConcurrentHashMap<>();
 
-    private record Submission(AssistantChatResultVO result, List<AssistantMessage> history) {}
+    private record Submission(AssistantChatResultVO result, List<AssistantMessage> history, String question) {}
 
     public AssistantServiceImpl(ArkService arkService,
                                 ArkProperties arkProperties,
@@ -104,6 +111,7 @@ public class AssistantServiceImpl implements AssistantService {
                                 UserNutritionTargetMapper nutritionTargetMapper,
                                 TrainingRecordMapper trainingRecordMapper,
                                 DietRecordMapper dietRecordMapper,
+                                WorkoutMapper workoutMapper,
                                 @Qualifier("assistantExecutor") Executor assistantExecutor,
                                 @Qualifier("assistantStreamExecutor") Executor assistantStreamExecutor,
                                 PlatformTransactionManager transactionManager) {
@@ -114,13 +122,14 @@ public class AssistantServiceImpl implements AssistantService {
         this.nutritionTargetMapper = nutritionTargetMapper;
         this.trainingRecordMapper = trainingRecordMapper;
         this.dietRecordMapper = dietRecordMapper;
+        this.workoutMapper = workoutMapper;
         this.assistantExecutor = assistantExecutor;
         this.assistantStreamExecutor = assistantStreamExecutor;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Override
-    public AssistantChatResultVO chatAsync(String message) {
+    public AssistantChatResultVO chatAsync(String message, Long conversationId) {
         Long userId = currentUserId();
         String content = message == null ? "" : message.trim();
         if (content.isEmpty()) {
@@ -134,23 +143,105 @@ public class AssistantServiceImpl implements AssistantService {
         Submission submission = transactionTemplate.execute(status -> {
             UserWriteLockUtil.lock(authMapper, userId);
             if (assistantMessageMapper.countPending(userId) > 0) throw new BizException(ErrorCode.AI_GENERATING);
-            List<AssistantMessage> history = assistantMessageMapper.findRecentCompleted(userId, HISTORY_LIMIT);
+            Long thread = resolveConversation(userId, conversationId, true);
+            List<AssistantMessage> history = assistantMessageMapper.conversationContext(userId, thread, null, HISTORY_LIMIT);
             Collections.reverse(history);
-            AssistantMessage userMessage = save(userId, ROLE_USER, content, STATUS_DONE);
-            AssistantMessage pending = save(userId, ROLE_ASSISTANT, "", STATUS_PENDING);
+            AssistantMessage userMessage = save(userId, thread, ROLE_USER, content, STATUS_DONE);
+            AssistantMessage pending = save(userId, thread, ROLE_ASSISTANT, "", STATUS_PENDING);
+            assistantMessageMapper.touchConversation(userId, thread, content.substring(0, Math.min(60, content.length())));
             AssistantChatResultVO result = new AssistantChatResultVO();
             result.setMessageId(pending.getId());
             result.setUserMessage(toVO(userMessage));
-            return new Submission(result, history);
+            return new Submission(result, history, content);
         });
+        return schedule(userId, submission);
+    }
+
+    private AssistantChatResultVO schedule(Long userId, Submission submission) {
         // 提交事务后再调度，避免后台线程看不到占位行。
         Long messageId = submission.result().getMessageId();
+        FutureTask<Void> task = new FutureTask<>(() -> { generate(userId, submission.question(), submission.history(), messageId); return null; }) {
+            @Override protected void done() { running.remove(messageId, this); }
+        };
+        running.put(messageId, task);
         try {
-            assistantExecutor.execute(() -> generate(userId, content, submission.history(), messageId));
+            assistantExecutor.execute(task);
         } catch (RejectedExecutionException e) {
+            running.remove(messageId, task);
             assistantMessageMapper.updateContent(messageId, ErrorCode.AI_BUSY.getMessage(), STATUS_FAILED);
         }
         return submission.result();
+    }
+
+    private Long resolveConversation(Long userId, Long id, boolean create) {
+        if (id != null) {
+            if (assistantMessageMapper.conversation(userId, id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
+            return id;
+        }
+        List<AssistantConversationVO> list = assistantMessageMapper.conversations(userId);
+        if (!list.isEmpty()) return list.get(0).getId();
+        return create ? createConversationFor(userId).getId() : null;
+    }
+
+    private AssistantConversationVO createConversationFor(Long userId) {
+        AssistantConversationVO conversation = new AssistantConversationVO();
+        conversation.setTitle("新对话");
+        assistantMessageMapper.insertConversation(userId, conversation);
+        return assistantMessageMapper.conversation(userId, conversation.getId());
+    }
+
+    @Override public List<AssistantConversationVO> conversations() { return assistantMessageMapper.conversations(currentUserId()); }
+
+    @Override @Transactional public AssistantConversationVO createConversation() {
+        Long userId = currentUserId();
+        UserWriteLockUtil.lock(authMapper, userId);
+        if (assistantMessageMapper.conversations(userId).size() >= 200) throw new BizException(ErrorCode.FIELD_INVALID, "会话数量（最多200个）");
+        return createConversationFor(userId);
+    }
+
+    @Override @Transactional public void deleteConversation(Long id) {
+        Long userId = currentUserId();
+        UserWriteLockUtil.lock(authMapper, userId);
+        AssistantConversationVO thread = assistantMessageMapper.conversation(userId, id);
+        if (thread == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
+        if (thread.getPendingMessageId() != null) throw new BizException(ErrorCode.AI_GENERATING);
+        assistantMessageMapper.deleteConversationMessages(userId, id);
+        assistantMessageMapper.deleteConversation(userId, id);
+    }
+
+    @Override public AssistantMessageVO stop(Long id) {
+        Long userId = currentUserId();
+        AssistantMessageVO initial = getMessage(id);
+        if (!ROLE_ASSISTANT.equals(initial.getRole())) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
+        if (assistantMessageMapper.stop(userId, id) > 0) {
+            FutureTask<Void> task = running.get(id);
+            if (task != null) task.cancel(true);
+        }
+        return getMessage(id);
+    }
+
+    @Override public AssistantChatResultVO retry(Long id) {
+        Long userId = currentUserId();
+        Submission submission = transactionTemplate.execute(tx -> {
+            UserWriteLockUtil.lock(authMapper, userId);
+            if (assistantMessageMapper.countPending(userId) > 0) throw new BizException(ErrorCode.AI_GENERATING);
+            AssistantMessage old = assistantMessageMapper.findById(id);
+            if (old == null || !userId.equals(old.getUserId()) || !ROLE_ASSISTANT.equals(old.getRole()) || old.getConversationId() == null)
+                throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
+            Long thread = old.getConversationId();
+            List<AssistantMessage> latest = assistantMessageMapper.conversationHistory(userId, thread, 1);
+            if (latest.isEmpty() || !id.equals(latest.get(0).getId())) throw new BizException(ErrorCode.FIELD_INVALID, "只能重新生成最新回复");
+            AssistantMessage question = assistantMessageMapper.previousQuestion(userId, thread, id);
+            if (question == null || assistantMessageMapper.supersede(userId, id) != 1) throw new BizException(ErrorCode.FIELD_INVALID, "无法重新生成");
+            List<AssistantMessage> history = assistantMessageMapper.conversationContext(userId, thread, question.getId(), HISTORY_LIMIT);
+            Collections.reverse(history);
+            AssistantMessage pending = save(userId, thread, ROLE_ASSISTANT, "", STATUS_PENDING);
+            assistantMessageMapper.touchConversation(userId, thread, null);
+            AssistantChatResultVO result = new AssistantChatResultVO();
+            result.setMessageId(pending.getId());
+            return new Submission(result, history, question.getContent());
+        });
+        return schedule(userId, submission);
     }
 
     @Override
@@ -228,9 +319,11 @@ public class AssistantServiceImpl implements AssistantService {
             AssistantMessage pending = assistantMessageMapper.findById(messageId);
             if (pending == null || !STATUS_PENDING.equals(pending.getStatus())) return;
             String reply;
+            String resultStatus = STATUS_DONE;
             if (!StringUtils.hasText(arkProperties.getApiKey()) || !StringUtils.hasText(arkProperties.getModel())) {
                 log.debug("ark.api-key 未配置，AI 助手返回数据摘要");
                 reply = fallbackReply(userId);
+                resultStatus = STATUS_FAILED;
             } else {
                 try {
                     reply = callArk(userId, question, history, delta -> {
@@ -243,15 +336,21 @@ public class AssistantServiceImpl implements AssistantService {
                         }
                     });
                 } catch (Exception e) {
+                    if (Thread.currentThread().isInterrupted()) return;
                     log.warn("AI 助手调用失败：{}", e.getClass().getSimpleName());
                     if (partial.length() > 0) {
                         assistantMessageMapper.updateContent(messageId, partial + "\n\n" + ErrorCode.AI_GENERATION_FAILED.getMessage(), STATUS_FAILED);
                         return;
                     }
                     reply = fallbackReply(userId);
+                    resultStatus = STATUS_FAILED;
                 }
             }
-            assistantMessageMapper.updateContent(messageId, reply, STATUS_DONE);
+            if (assistantMessageMapper.updateContent(messageId, reply, resultStatus) > 0 && STATUS_DONE.equals(resultStatus) && pending.getConversationId() != null) {
+                try {
+                    workoutMapper.addNotification(userId, "assistant:" + messageId, "ASSISTANT", "AI 回复已完成", "小练已完成回复，点击查看。", "/assistant?conversation=" + pending.getConversationId());
+                } catch (Exception e) { log.warn("AI 回复通知写入失败：{}", e.getClass().getSimpleName()); }
+            }
         } catch (Exception e) {
             log.error("AI 助手异步生成失败", e);
             assistantMessageMapper.updateContent(messageId, (partial.length() == 0 ? "" : partial + "\n\n") + ErrorCode.AI_GENERATION_FAILED.getMessage(), STATUS_FAILED);
@@ -259,10 +358,12 @@ public class AssistantServiceImpl implements AssistantService {
     }
 
     @Override
-    public List<AssistantMessageVO> history(int limit) {
+    public List<AssistantMessageVO> history(int limit, Long conversationId) {
         Long userId = currentUserId();
         int size = limit <= 0 ? DEFAULT_HISTORY_SIZE : Math.min(limit, MAX_HISTORY_SIZE);
-        List<AssistantMessage> list = assistantMessageMapper.findRecent(userId, size);
+        Long thread = resolveConversation(userId, conversationId, false);
+        if (thread == null) return List.of();
+        List<AssistantMessage> list = assistantMessageMapper.conversationHistory(userId, thread, size);
         Collections.reverse(list);
         List<AssistantMessageVO> result = new ArrayList<>();
         for (AssistantMessage message : list) {
@@ -273,11 +374,13 @@ public class AssistantServiceImpl implements AssistantService {
 
     @Override
     @Transactional
-    public void clear() {
+    public void clear(Long conversationId) {
         Long userId = currentUserId();
         UserWriteLockUtil.lock(authMapper, userId);
-        if (assistantMessageMapper.countPending(userId) > 0) throw new BizException(ErrorCode.AI_GENERATING);
-        assistantMessageMapper.deleteByUser(userId);
+        Long thread = resolveConversation(userId, conversationId, false);
+        if (thread == null) return;
+        if (assistantMessageMapper.conversation(userId, thread).getPendingMessageId() != null) throw new BizException(ErrorCode.AI_GENERATING);
+        assistantMessageMapper.deleteConversationMessages(userId, thread);
     }
 
     @Override
@@ -364,6 +467,8 @@ public class AssistantServiceImpl implements AssistantService {
                 .model(arkProperties.getModel())
                 .instructions(buildInstructions(userId))
                 .temperature(0.7)
+                // 普通健身对话不需要长时间深度思考，避免推理消耗全部输出预算。
+                .thinking(ResponsesThinking.builder().type(ResponsesConstants.THINKING_TYPE_DISABLED).build())
                 .maxOutputTokens((long) MAX_OUTPUT_TOKENS)
                 .stream(true)
                 .input(input.build())
@@ -379,11 +484,25 @@ public class AssistantServiceImpl implements AssistantService {
             } else if (event instanceof ResponseCompletedEvent done) {
                 completed.set(done.getResponse());
                 finished.set(true);
-            } else if (event instanceof ResponseFailedEvent || event instanceof ResponseInCompleteEvent || event instanceof ErrorEvent) {
+            } else if (event instanceof ResponseInCompleteEvent incomplete) {
+                ResponseObject response = incomplete.getResponse();
+                log.warn("AI 助手流式回复未完成，原因：{}", response == null || response.getIncompleteDetails() == null
+                        ? "unknown" : response.getIncompleteDetails().getReason());
+                throw new BizException(ErrorCode.AI_GENERATION_FAILED);
+            } else if (event instanceof ResponseFailedEvent failed) {
+                ResponseObject response = failed.getResponse();
+                log.warn("AI 助手模型生成失败，错误码：{}", response == null || response.getError() == null
+                        ? "unknown" : response.getError().getCode());
+                throw new BizException(ErrorCode.AI_GENERATION_FAILED);
+            } else if (event instanceof ErrorEvent error) {
+                log.warn("AI 助手流式接口错误，错误码：{}", error.getCode());
                 throw new BizException(ErrorCode.AI_GENERATION_FAILED);
             }
         });
-        if (!finished.get()) throw new BizException(ErrorCode.AI_GENERATION_FAILED);
+        if (!finished.get()) {
+            log.warn("AI 助手流式连接结束但未收到 completed 事件");
+            throw new BizException(ErrorCode.AI_GENERATION_FAILED);
+        }
         String finalText = extractText(completed.get());
         if (!StringUtils.hasText(finalText)) finalText = text.toString();
         return StringUtils.hasText(finalText) ? finalText : "我没太理解，你可以换个问法吗？";
@@ -523,9 +642,10 @@ public class AssistantServiceImpl implements AssistantService {
 
     // ==================== 工具 ====================
 
-    private AssistantMessage save(Long userId, String role, String content, String status) {
+    private AssistantMessage save(Long userId, Long conversationId, String role, String content, String status) {
         AssistantMessage message = new AssistantMessage();
         message.setUserId(userId);
+        message.setConversationId(conversationId);
         message.setRole(role);
         message.setContent(content);
         message.setStatus(status);
@@ -537,6 +657,7 @@ public class AssistantServiceImpl implements AssistantService {
     private AssistantMessageVO toVO(AssistantMessage message) {
         AssistantMessageVO vo = new AssistantMessageVO();
         vo.setId(message.getId());
+        vo.setConversationId(message.getConversationId());
         vo.setRole(message.getRole());
         vo.setContent(message.getContent());
         vo.setStatus(message.getStatus());

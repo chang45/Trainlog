@@ -1,0 +1,20 @@
+flowchart LR
+    FE[前端] -->|提交训练| API[后端]
+    API -->|INSERT| TR[(training_record)]
+    API -->|异步| LOG[(sys_operation_log)]
+
+    FE -->|上传饮食图| API
+    API -->|INSERT PENDING| TASK[(diet_recognition_task)]
+    API -->|publish| MQ[(RabbitMQ)]
+    MQ -->|consume| API
+    API -->|调用 Ark| ARK[大模型]
+    API -->|INSERT| DR[(diet_record)]
+    API -->|UPDATE SUCCESS| TASK
+
+    FE -->|提问| API
+    API -->|INSERT 占位| AM[(sys_assistant_message)]
+    API -->|线程池调用| ARK
+    API -->|UPDATE DONE| AM
+
+    API -->|统计读| TR
+    API -->|统计读| DR

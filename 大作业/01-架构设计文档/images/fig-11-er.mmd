@@ -1,0 +1,111 @@
+erDiagram
+    sys_user ||--o{ training_record : owns
+    sys_user ||--o{ diet_record : owns
+    sys_user ||--o{ training_program : owns
+    sys_user ||--o| user_nutrition_target : target
+    sys_user ||--o{ sys_user_friend : friendship
+    sys_user ||--o{ sys_chat_message : messages
+    sys_user ||--o{ sys_assistant_message : assistant
+    sys_user ||--o{ diet_recognition_task : tasks
+    sys_user ||--o{ sys_operation_log : logical_log
+    training_program ||--o{ training_program_item : items
+    diet_recognition_task ||--o{ diet_recognition_input : logical_segments
+    diet_recognition_task ||--o| diet_record : logical_idempotency
+    sys_user ||--o{ coach_invitation : coach_or_student
+    sys_user ||--o{ coach_student_relation : coach_or_student
+    coach_student_relation o|--o{ weekly_training_task : assigned
+    training_program o|--o{ weekly_training_task : source_program
+    training_program_item o|--o{ weekly_training_task : source_item
+    sys_user ||--o{ weekly_training_task : student
+    weekly_training_task ||--o| weekly_task_completion : completed
+    training_record ||--o| weekly_task_completion : matched_once
+    sys_user {
+        bigint id PK
+        varchar username UK
+        varchar role
+        varchar avatar_url
+    }
+    training_record {
+        bigint id PK
+        bigint user_id FK
+        date training_date
+    }
+    diet_record {
+        bigint id PK
+        bigint user_id FK
+        varchar recognition_task_id UK
+    }
+    diet_recognition_task {
+        bigint id PK
+        varchar task_id UK
+        bigint user_id FK
+        varchar delivery_id UK
+        varchar status
+    }
+    diet_recognition_input {
+        bigint id PK
+        varchar task_id
+        int part_no
+    }
+    user_nutrition_target {
+        bigint id PK
+        bigint user_id UK
+    }
+    training_program {
+        bigint id PK
+        bigint user_id FK
+        varchar source
+        bigint coach_relation_id
+    }
+    training_program_item {
+        bigint id PK
+        bigint program_id FK
+    }
+    sys_user_friend {
+        bigint id PK
+        bigint user_id
+        bigint friend_id
+    }
+    sys_chat_message {
+        bigint id PK
+        bigint from_user_id
+        bigint to_user_id
+    }
+    sys_assistant_message {
+        bigint id PK
+        bigint user_id
+        varchar status
+    }
+    training_exercise {
+        bigint id PK
+        varchar name
+        varchar video_url
+    }
+    sys_operation_log {
+        bigint id PK
+        bigint user_id
+        int duration_ms
+    }
+    coach_invitation {
+        bigint id PK
+        bigint coach_id FK
+        bigint student_id FK
+        varchar status
+    }
+    coach_student_relation {
+        bigint id PK
+        bigint student_id FK
+        bigint coach_id FK
+        bigint active_student_id UK
+    }
+    weekly_training_task {
+        bigint id PK
+        bigint student_id FK
+        bigint program_id FK
+        bigint program_item_id FK
+        date week_start
+    }
+    weekly_task_completion {
+        bigint task_id PK
+        bigint record_id UK
+    }

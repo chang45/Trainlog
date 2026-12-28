@@ -1,0 +1,38 @@
+flowchart TB
+    subgraph L1["接入层 interceptor / controller"]
+        INT[JwtTokenAdminInterceptor]
+        CTRL[Controller]
+    end
+
+    subgraph L2["应用层 service / service.impl"]
+        SVC[Service 接口]
+        IMPL[ServiceImpl]
+        ASYNC[异步线程池]
+    end
+
+    subgraph L3["领域层 entity / enums / dto / vo"]
+        ENT[Entity]
+        ENUM[枚举]
+        DTO[DTO/VO]
+    end
+
+    subgraph L4["基础设施层 mapper / redis / mq / oss"]
+        MAP[Mapper + XML]
+        REDIS[Redis 工具]
+        MQP[MQ 生产/消费]
+        OSSU[OSS 工具]
+    end
+
+    DB[(MySQL)]
+
+    INT --> CTRL
+    CTRL --> SVC
+    SVC --> IMPL
+    IMPL --> ENT
+    IMPL --> ENUM
+    IMPL --> MAP
+    IMPL --> REDIS
+    IMPL --> MQP
+    IMPL --> OSSU
+    IMPL -.异步.-> ASYNC
+    MAP --> DB

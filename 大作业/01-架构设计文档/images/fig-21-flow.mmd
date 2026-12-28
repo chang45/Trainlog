@@ -1,0 +1,23 @@
+flowchart TB
+    U[客户端] --> DNS[DNS / 可选 CDN]
+    DNS --> WAF[WAF / 安全组 443]
+    subgraph PUB[公网接入区]
+      WAF --> LB[Nginx TLS / 负载均衡]
+    end
+    subgraph APP[应用私网]
+      LB --> A[应用节点1 / Vue]
+      LB -.扩容.-> B[应用节点2]
+      A --> MON[监控 / 日志]
+      B --> MON
+    end
+    subgraph DATA[数据私网]
+      A --> DB[(MySQL 主库)]
+      B --> DB
+      DB -.备份/复制.-> DB2[(备份或从库)]
+      A --> RD[(Redis)]
+      A --> MQ[(RabbitMQ)]
+      B --> RD
+      B --> MQ
+    end
+    A --> OSS[对象存储 / Ark HTTPS]
+    B --> OSS

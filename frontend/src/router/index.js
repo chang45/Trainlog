@@ -45,6 +45,11 @@ async function hasValidSession() {
 
 const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.path !== from.path || to.query.mode !== from.query.mode) return { top: 0 }
+    return false
+  },
   routes: [
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
     { path: '/register', name: 'register', component: RegisterView, meta: { guestOnly: true } },
@@ -59,9 +64,13 @@ const router = createRouter({
         { path: 'coach/students/:id', name: 'coach-student', component: CoachStudentView, meta: { coachOnly: true } },
         { path: 'coach/invitations', name: 'coach-invitations', component: CoachInvitationsView },
         { path: 'records', name: 'records', component: RecordsView },
+        { path: 'workouts', name: 'workouts', redirect: to => ({ name: 'records', query: { ...to.query, mode: 'training' } }) },
+        { path: 'workout-insights', name: 'workout-insights', component: () => import('../views/WorkoutInsightsView.vue') },
+        { path: 'notifications', name: 'notifications', component: () => import('../views/NotificationsView.vue') },
         { path: 'diet', name: 'diet', component: DietView },
         { path: 'stats', name: 'stats', component: StatsView },
         { path: 'achievements', name: 'achievements', component: AchievementsView },
+        { path: 'training-3d', name: 'training-3d', component: () => import('../views/Training3DView.vue') },
         { path: 'exercises', name: 'exercises', component: ExercisesView },
         { path: 'admin', name: 'admin', component: AdminView, meta: { adminOnly: true } },
         {

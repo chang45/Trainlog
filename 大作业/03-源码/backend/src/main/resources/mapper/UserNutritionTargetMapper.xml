@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.UserNutritionTargetMapper">
+
+    <select id="findByUserId" resultType="org.examplexxx.trainlog.entity.UserNutritionTarget">
+        SELECT user_id, height_cm, weight_kg, daily_calories, protein_normal, protein_bulk, protein_cut,
+               created_at, updated_at
+        FROM user_nutrition_target
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- 一个用户一行：存在就更新，不存在就插入；created_at 只在首次插入时写入 -->
+    <insert id="upsert">
+        INSERT INTO user_nutrition_target
+            (user_id, height_cm, weight_kg, daily_calories, protein_normal, protein_bulk, protein_cut,
+             created_at, updated_at)
+        VALUES
+            (#{userId}, #{heightCm}, #{weightKg}, #{dailyCalories}, #{proteinNormal}, #{proteinBulk}, #{proteinCut},
+             #{createdAt}, #{updatedAt})
+        ON DUPLICATE KEY UPDATE
+            height_cm     = VALUES(height_cm),
+            weight_kg     = VALUES(weight_kg),
+            daily_calories = VALUES(daily_calories),
+            protein_normal = VALUES(protein_normal),
+            protein_bulk   = VALUES(protein_bulk),
+            protein_cut    = VALUES(protein_cut),
+            updated_at     = VALUES(updated_at)
+    </insert>
+
+</mapper>

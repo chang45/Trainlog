@@ -1,24 +1,30 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import AppIcon from '../components/AppIcon.vue'
+import { useRoute, useRouter } from 'vue-router'
 import { fetchExercises, updateExerciseVideo } from '../api/exercise'
-import { getExerciseVideo, refreshExerciseMedia } from '../utils/exerciseVideo'
+import { exerciseMedia, getExerciseVideo, refreshExerciseMedia } from '../utils/exerciseVideo'
 import { showToast } from '../utils/toast'
+import { EXERCISE_GROUPS, EXERCISE_DIFFICULTIES, exerciseGroupOf, exerciseGroupLabel, filterExercises, defaultExerciseType } from '../utils/workouts'
+import { typeLabel } from '../utils/trainingTypes'
 
 const exercises = ref([])
 const loading = ref(true)
-const group = ref('')
+const route = useRoute()
+const router = useRouter()
 const detail = ref(null)
 const dialog = ref(null)
 const showAngles = ref(true)
 const hasAngles = computed(() => Boolean(detail.value?.anglesPlaybackUrl))
 const viewingAngles = computed(() => hasAngles.value && showAngles.value)
+const media = computed(() => exerciseMedia(detail.value))
 const video = computed(() => viewingAngles.value
   ? detail.value.anglesPlaybackUrl
-  : getExerciseVideo(detail.value?.playbackUrl || detail.value?.videoUrl))
+  : media.value.video)
 const poster = computed(() => viewingAngles.value
   ? detail.value.anglesPosterUrl
-  : detail.value?.posterUrl || detail.value?.coverUrl)
-const ossAnimation = computed(() => Boolean(detail.value?.playbackUrl))
+  : media.value.poster)
+const autoplayDemo = computed(() => Boolean(detail.value?.playbackUrl || media.value.builtIn))
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const playbackFailed = ref(false)
 const videoStatus = computed(() => playbackFailed.value ? '动画加载失败，请稍后再试。' : '这个动作暂无教学动画。')
@@ -29,36 +35,67 @@ const videoInput = ref('')
 const videoError = ref('')
 const savingVideo = ref(false)
 
-const GROUPS = [
-  { value: '', label: '全部' },
-  { value: 'CHEST', label: '胸' },
-  { value: 'BACK', label: '背' },
-  { value: 'LEG', label: '腿' },
-  { value: 'SHOULDER', label: '肩' },
-  { value: 'ARM', label: '手臂' },
-  { value: 'CORE', label: '核心' },
-  { value: 'CARDIO', label: '有氧' }
-]
-
-const MUSCLE_LABEL = {
-  CHEST: '胸',
-  BACK: '背',
-  LEG: '腿',
-  SHOULDER: '肩',
-  ARM: '手臂',
-  CORE: '核心',
-  CARDIO: '有氧'
+const GROUPS = [{ value: '', label: '全部' }, ...EXERCISE_GROUPS]
+const query = ref('')
+const layoutKey = 'trainlog.exerciseLayout'
+const compact = ref(localStorage.getItem(layoutKey) === 'list')
+function setLayout(list) {
+  stopPreview()
+  compact.value = list
+  localStorage.setItem(layoutKey, list ? 'list' : 'grid')
 }
-
-const DIFFICULTY_LABEL = {
-  BEGINNER: '入门',
-  INTERMEDIATE: '进阶',
-  ADVANCED: '高级'
+const previewId = ref(null)
+let openingId = null
+let hoverTimer
+function stopPreview() {
+  clearTimeout(hoverTimer)
+  previewId.value = null
 }
-
-const filtered = computed(() =>
-  group.value ? exercises.value.filter((item) => item.muscleGroup === group.value) : exercises.value
-)
+function preview(item, cover, event) {
+  stopPreview()
+  if (!(cover.builtIn || item.playbackUrl || item.anglesPlaybackUrl) || navigator.connection?.saveData ||
+      reducedMotion.matches || event.pointerType !== 'mouse' || openingId !== null || detail.value) return
+  hoverTimer = setTimeout(() => {
+    if (!document.hidden && !detail.value) previewId.value = item.id
+  }, 320)
+}
+const equipment = ref('')
+const difficulty = ref('')
+const group = computed({
+  get: () => EXERCISE_GROUPS.some(item => item.value === route.query.group) ? route.query.group : '',
+  set: value => {
+    const next = { ...route.query }
+    if (value) next.group = value
+    else delete next.group
+    router.replace({ query: next })
+  }
+})
+const DIFFICULTY_LABEL = Object.fromEntries(EXERCISE_DIFFICULTIES.map(item => [item.value, item.label]))
+const equipmentOptions = computed(() => [...new Set(exercises.value.flatMap(item =>
+  String(item.equipment || '自重').split(/[、或，,\/]/).map(value => value.trim()).filter(Boolean)
+))].sort((a,b) => a.localeCompare(b, 'zh-CN')))
+const searchMatches = computed(() => filterExercises(exercises.value, query.value).filter(item =>
+  (!difficulty.value || item.difficulty === difficulty.value) &&
+  (!equipment.value || String(item.equipment || '自重').split(/[、或，,\/]/).map(value => value.trim()).includes(equipment.value))
+))
+const filtered = computed(() => group.value
+  ? searchMatches.value.filter(item => exerciseGroupOf(item) === group.value)
+  : searchMatches.value)
+const cards = computed(() => filtered.value.map(item => ({ item, cover: exerciseMedia(item) })))
+const counts = computed(() => Object.fromEntries(GROUPS.map(item => [
+  item.value, item.value ? searchMatches.value.filter(exercise => exerciseGroupOf(exercise) === item.value).length : searchMatches.value.length
+])))
+function displayGroup(item) {
+  return item.category === 'CARDIO' ? typeLabel(defaultExerciseType(item)) : exerciseGroupLabel(item)
+}
+function resetFilters() {
+  query.value = ''
+  equipment.value = ''
+  difficulty.value = ''
+  group.value = ''
+  groupTabs.value?.scrollTo({ left: 0 })
+}
+const groupTabs = ref(null)
 
 async function load() {
   loading.value = true
@@ -78,12 +115,20 @@ function tipList(item) {
 }
 
 async function openDetail(item) {
+  stopPreview()
+  if (openingId === item.id) return
+  openingId = item.id
   try {
     await refreshExerciseMedia(item)
   } catch (e) {
-    showToast(e.message || '教学动画加载失败', 'error')
+    if (openingId === item.id) {
+      openingId = null
+      showToast(e.message || '教学动画加载失败', 'error')
+    }
     return
   }
+  if (openingId !== item.id) return
+  openingId = null
   showAngles.value = true
   detail.value = item
   editingVideo.value = false
@@ -147,7 +192,16 @@ watch(video, () => {
   playbackFailed.value = false
 })
 
-onMounted(load)
+onMounted(() => {
+  document.addEventListener('visibilitychange', stopPreview)
+  load()
+})
+onBeforeUnmount(() => {
+  openingId = null
+  document.removeEventListener('visibilitychange', stopPreview)
+  stopPreview()
+})
+watch(filtered, stopPreview)
 </script>
 
 <template>
@@ -155,43 +209,62 @@ onMounted(load)
     <header class="page-head">
       <div class="page-head-text">
         <h1 class="page-title">动作库</h1>
-        <p class="page-sub">共 {{ exercises.length }} 个动作 · 点击卡片观看教学动画</p>
+        <p class="page-sub">{{ filtered.length === exercises.length ? exercises.length : filtered.length + ' / ' + exercises.length }} 个动作</p>
+      </div>
+      <div class="layout-switch" role="group" aria-label="动作展示方式">
+        <button type="button" aria-label="卡片视图" title="卡片视图" :aria-pressed="!compact" @click="setLayout(false)"><AppIcon name="grid" /></button>
+        <button type="button" aria-label="列表视图" title="列表视图" :aria-pressed="compact" @click="setLayout(true)"><AppIcon name="rows" /></button>
       </div>
     </header>
 
-    <div class="group-tabs">
-      <button
-        v-for="item in GROUPS"
-        :key="item.value"
-        type="button"
-        class="group-tab"
-        :class="{ active: group === item.value }"
-        @click="group = item.value"
-      >
-        {{ item.label }}
-      </button>
+    <div class="catalog-controls panel">
+      <div class="catalog-filter">
+        <div class="catalog-search input-wrap">
+          <AppIcon name="search" />
+          <input v-model="query" class="input" type="search" aria-label="搜索动作" placeholder="搜索动作、肌群或器械" />
+        </div>
+        <select v-model="equipment" class="input" aria-label="器械筛选">
+          <option value="">全部器械</option>
+          <option v-for="item in equipmentOptions" :key="item" :value="item">{{ item }}</option>
+        </select>
+        <select v-model="difficulty" class="input" aria-label="难度筛选">
+          <option value="">全部难度</option>
+          <option v-for="item in EXERCISE_DIFFICULTIES" :key="item.value" :value="item.value">{{ item.label }}</option>
+        </select>
+        <button type="button" class="icon-btn clear-all" :disabled="!query && !difficulty && !group && !equipment"
+                aria-label="重置筛选" title="重置筛选" @click="resetFilters"><AppIcon name="refresh" :size="17" /></button>
+      </div>
+      <div ref="groupTabs" class="group-tabs" role="group" aria-label="按肌群筛选">
+        <button v-for="item in GROUPS" :key="item.value" type="button" class="group-tab"
+                :class="{ active: group === item.value }" :aria-pressed="group === item.value" @click="group = item.value">
+          {{ item.label }} <span class="tab-count">{{ counts[item.value] }}</span>
+        </button>
+      </div>
     </div>
+    <div v-if="loading" class="exercise-grid" role="status" aria-label="加载动作">
+      <div v-for="n in 8" :key="n" class="skeleton" style="aspect-ratio:1.3;border-radius:16px"></div>
+    </div>
+    <div v-else-if="!filtered.length" class="empty">没有找到动作 <button type="button" class="btn btn-sm" @click="resetFilters">清除筛选</button></div>
 
-    <p v-if="loading" class="empty">加载中…</p>
-    <p v-else-if="!filtered.length" class="empty">没有找到动作</p>
-
-    <div v-else class="exercise-grid">
+    <div v-else class="exercise-grid" :class="{compact}">
       <button
-        v-for="item in filtered"
+        v-for="{ item, cover } in cards"
         :key="item.id"
         type="button"
         class="exercise-card"
         @click="openDetail(item)"
+        @pointerenter="preview(item,cover,$event)" @pointerleave="stopPreview" @pointercancel="stopPreview"
       >
-        <div v-if="item.coverUrl || getExerciseVideo(item.videoUrl)" class="ex-cover">
+        <div v-if="cover.poster || cover.video || item.anglesPlaybackUrl" class="ex-cover">
           <img
-            v-if="item.anglesPosterUrl || item.posterUrl || item.coverUrl"
-            :src="item.anglesPosterUrl || item.posterUrl || item.coverUrl"
+            v-if="item.anglesPosterUrl || cover.poster"
+            :src="item.anglesPosterUrl || cover.poster"
             alt=""
             loading="lazy"
             @error="refreshExerciseMedia(item).catch(() => {})"
           />
-          <span v-if="getExerciseVideo(item.videoUrl)" class="ex-play" role="img" aria-label="有教学动画"></span>
+          <video v-if="previewId === item.id" class="peek" :src="item.anglesPlaybackUrl || cover.video" :poster="item.anglesPosterUrl || cover.poster" muted autoplay loop playsinline @error="stopPreview" aria-hidden="true"></video>
+          <span v-else-if="cover.video || item.anglesPlaybackUrl" class="ex-play" role="img" aria-label="播放教学视频"></span>
         </div>
         <div class="ex-body">
           <div class="ex-card-title">
@@ -200,7 +273,8 @@ onMounted(load)
               {{ DIFFICULTY_LABEL[item.difficulty] }}
             </span>
           </div>
-          <span class="ex-meta">{{ MUSCLE_LABEL[item.muscleGroup] }} · {{ item.equipment || '自重' }}</span>
+          <span class="ex-meta">{{ displayGroup(item) }} · {{ item.equipment || '自重' }}</span>
+          <span v-if="!cover.video && !item.anglesPlaybackUrl" class="ex-media-status">暂无教学视频</span>
         </div>
       </button>
     </div>
@@ -219,9 +293,10 @@ onMounted(load)
           <header class="ex-head">
             <h2 id="exercise-title" class="ex-title">{{ detail.name }}</h2>
             <p class="ex-modal-meta">
-              {{ MUSCLE_LABEL[detail.muscleGroup] }} · {{ DIFFICULTY_LABEL[detail.difficulty] }} ·
+              {{ displayGroup(detail) }} · {{ DIFFICULTY_LABEL[detail.difficulty] }} ·
               {{ detail.equipment || '自重' }}
             </p>
+            <router-link class="btn btn-sm" :to="{name:'records',query:{mode:'training',exercise:detail.id}}">加入本次训练</router-link>
             <button class="ex-close" type="button" aria-label="关闭" @click="dialog?.close()">×</button>
           </header>
 
@@ -233,8 +308,8 @@ onMounted(load)
                   :src="video"
                   :poster="poster || undefined"
                   :aria-label="`${detail.name}教学动画`"
-                  :autoplay="ossAnimation && !reducedMotion.matches"
-                  :muted="ossAnimation"
+                  :autoplay="autoplayDemo && !reducedMotion.matches"
+                  :muted="autoplayDemo"
                   controls
                   playsinline
                   loop
@@ -269,8 +344,12 @@ onMounted(load)
               </div>
             </div>
 
-            <div v-if="viewingAngles || detail.description || tipList(detail).length" class="ex-detail-info">
-              <p v-if="viewingAngles" class="ex-angle-note">
+            <div v-if="viewingAngles || media.builtIn || detail.description || tipList(detail).length" class="ex-detail-info">
+              <p v-if="media.builtIn && !viewingAngles && !playbackFailed" class="ex-angle-note">
+                {{ media.note }}
+                <a v-if="media.sourcePage" :href="media.sourcePage" target="_blank" rel="noopener noreferrer">GymVisual · Lyfta ↗</a>
+              </p>
+              <p v-else-if="viewingAngles" class="ex-angle-note">
                 左侧为斜前方，右侧为正面。两段演示的站距略有不同，可对照观察膝盖与脚尖的方向。
                 <a href="https://www.bilibili.com/video/BV1pio3B2EhT/" target="_blank" rel="noopener noreferrer">查看原片 ↗</a>
               </p>
@@ -294,6 +373,11 @@ onMounted(load)
 </template>
 
 <style scoped>
+.catalog-filter { display:grid; grid-template-columns:minmax(200px, 1fr) minmax(130px, 180px) minmax(120px, 150px) 38px; gap:10px; align-items:center; }
+.catalog-filter .input { width:100%; min-width:0; }
+.tab-count { font-size:11px; margin-left:4px; opacity:.8; }
+.ex-media-status { font-size:11px; color:var(--text-2,#777); margin-top:5px; }
+@media(max-width:680px) { .catalog-filter { grid-template-columns:repeat(2,minmax(0,1fr)) 38px; } .catalog-search { grid-column:1/-1; } }
 .exercises {
   display: flex;
   flex-direction: column;
@@ -309,7 +393,7 @@ onMounted(load)
 .group-tab {
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid var(--line, #e6e2da);
+  border: 1px solid var(--border);
   background: #fff;
   color: var(--muted, #8a8a8a);
   font-size: 13px;
@@ -318,15 +402,15 @@ onMounted(load)
 }
 
 .group-tab:hover {
-  border-color: #f3c8ba;
-  color: var(--accent, #de5530);
+  border-color: var(--p-300);
+  color: var(--action);
 }
 
 .group-tab.active {
-  background: linear-gradient(135deg, #f2542d, #de5530);
+  background: var(--action);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 6px 16px -10px rgba(222, 85, 48, 0.6);
+  box-shadow: 0 6px 16px -10px rgba(40, 91, 241, 0.6);
 }
 
 .exercise-grid {
@@ -341,7 +425,7 @@ onMounted(load)
   padding: 0;
   text-align: left;
   border-radius: 16px;
-  border: 1px solid var(--line, #e6e2da);
+  border: 1px solid var(--border);
   background: #fff;
   overflow: hidden;
   cursor: pointer;
@@ -351,7 +435,7 @@ onMounted(load)
 
 .exercise-card:hover {
   transform: translateY(-3px);
-  border-color: #f3c8ba;
+  border-color: var(--p-300);
   box-shadow: 0 16px 34px -24px rgba(27, 28, 26, 0.45);
 }
 
@@ -596,7 +680,7 @@ onMounted(load)
   margin-left: auto;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid var(--line, #e6e2da);
+  border: 1px solid var(--border);
   background: #fff;
   color: var(--muted, #8a8a8a);
   font-size: 12.5px;
@@ -605,15 +689,15 @@ onMounted(load)
 }
 
 .ex-btn-ghost:hover {
-  border-color: #f3c8ba;
-  color: var(--accent, #de5530);
+  border-color: var(--p-300);
+  color: var(--action);
 }
 
 .ex-btn-primary {
   padding: 7px 14px;
   border-radius: 999px;
   border: none;
-  background: linear-gradient(135deg, #f2542d, #de5530);
+  background: var(--action);
   color: #fff;
   font-size: 12.5px;
   cursor: pointer;
@@ -639,14 +723,14 @@ onMounted(load)
   height: 36px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid var(--line, #e6e2da);
+  border: 1px solid var(--border);
   font-size: 13px;
   outline: none;
 }
 
 .ex-video-form input:focus {
-  border-color: var(--accent, #de5530);
-  box-shadow: 0 0 0 3px rgba(222, 85, 48, 0.12);
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px rgba(40, 91, 241, 0.12);
 }
 
 .ex-video-error {
@@ -686,5 +770,72 @@ onMounted(load)
   .ex-modal-card {
     padding: 20px 16px 18px;
   }
+}
+
+.exercises .page-head {margin:0;align-items:center;flex-direction:row}
+.exercises .page-head-text {display:flex;align-items:center;gap:14px}
+.exercises .page-sub{margin:0;font-variant-numeric:tabular-nums}
+.layout-switch{display:flex;gap:3px;padding:4px;background:var(--g-150);border-radius:12px}
+.layout-switch button{display:grid;place-items:center;color:var(--text-3);border:0;background:transparent;border-radius:9px;width:38px;height:33px}
+.layout-switch [aria-pressed=true]{background:white;color:var(--action);box-shadow:0 2px 5px #172d5517}
+.catalog-controls{padding:16px;display:grid;gap:14px}
+.catalog-filter .input{background-color:var(--g-50)}
+.group-tabs{align-items:center;gap:6px}
+.group-tab{border:0;background:var(--g-100);color:var(--text-2);border-radius:10px;padding:8px 12px}
+.group-tab:hover:not(.active){background:var(--action-soft)}
+.group-tab.active{background:var(--action);color:white}
+.clear-all{width:38px;height:38px;color:var(--action)}
+.clear-all:disabled{opacity:.45;cursor:default;color:var(--text-3)}
+.peek{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.exercise-grid{gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(227px,100%),1fr))}
+.exercise-card{position:relative;box-shadow:var(--shadow-card);min-width:0;align-items:stretch}
+.ex-body b{font-size:15px;overflow-wrap:anywhere}
+.ex-body{gap:6px}
+.ex-diff{background:var(--surface-selected);padding:2px 7px;border-radius:6px;line-height:17px}
+.diff-BEGINNER{background:var(--success-soft)}
+.diff-INTERMEDIATE{background:var(--warning-soft);color:#935a04}
+.diff-ADVANCED{background:var(--danger-soft)}
+.compact{grid-template-columns:repeat(auto-fit,minmax(min(410px,100%),1fr));gap:10px}
+.compact .exercise-card{flex-direction:row;align-items:center;padding:8px;border-radius:14px}
+.compact .ex-cover{width:110px;flex:none;overflow:hidden;border-radius:9px}
+.compact .ex-body{padding:4px 8px 4px 14px;min-width:0}
+.compact .ex-play{bottom:4px;right:4px;width:22px;height:22px}
+.ex-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-bottom:16px;column-gap:14px;padding-right:44px}
+.ex-head .btn{grid-area:1/2/3/3}
+.ex-modal-meta{margin-bottom:0}
+.ex-close{width:36px;height:36px;background:var(--g-100)}
+.ex-close:hover{background:var(--g-200)}
+@media(max-width:680px){
+  .exercise-grid:not(.compact){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .catalog-controls{padding:12px}
+  .group-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;padding:3px}
+  .ex-body{padding:10px}
+  .ex-card-title{flex-wrap:wrap;gap:5px}
+  .ex-body b{font-size:14px}
+  .exercise-grid:not(.compact) .ex-diff{position:absolute;top:6px;left:6px;line-height:15px;font-size:10px;padding:1px 5px;background:#0b1224a6;color:#fff}
+  .ex-head{display:block;padding:0 38px 0 0}
+  .ex-head .btn{margin-top:10px}
+  .exercises .page-sub{font-size:12px}
+  .exercises{gap:14px;min-width:0}
+  .catalog-controls{position:sticky;top:54px;z-index:4;gap:10px;border-radius:16px;box-shadow:0 5px 14px #1424510c}
+  .catalog-filter {gap:7px}
+  .catalog-filter .input{height:38px;font-size:14px}
+  .catalog-filter select.input{padding-left:10px}
+  .catalog-controls .group-tabs{scrollbar-width:none;margin:0 -12px;padding:1px 12px}
+  .group-tab{flex:none;min-height:36px}
+  .exercises .page-head-text{gap:9px}
+  .exercises .layout-switch button{width:36px}
+  .ex-meta{font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+  .ex-card-title{line-height:1.4}
+  .ex-play,.compact .ex-play{width:24px;height:24px;right:6px;bottom:6px}
+  .ex-cover{aspect-ratio:1.58}
+  .ex-cover img{object-fit:cover}
+  .ex-modal{width:100%;max-width:100%;margin:auto 0 0;max-height:92dvh;border-radius:22px 22px 0 0;overscroll-behavior:contain}
+  .ex-modal-card{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+  .ex-close{height:40px;width:40px}
+  .ex-detail{gap:14px}
+}
+@media(max-width:680px) and (max-height:680px){
+  .catalog-controls{position:static}
 }
 </style>

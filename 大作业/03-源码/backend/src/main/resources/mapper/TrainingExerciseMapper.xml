@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.TrainingExerciseMapper">
+
+    <!-- 动作列表：支持按肌群 / 类型 / 关键词筛选 -->
+    <select id="findAll" resultType="org.examplexxx.trainlog.entity.TrainingExercise">
+        SELECT id, name, muscle_group, category, difficulty, equipment,
+               description, tips, video_url, cover_url, sort_order, created_at
+        FROM training_exercise
+        <where>
+            <if test="muscleGroup != null and muscleGroup != ''">
+                AND muscle_group = #{muscleGroup}
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%', #{keyword}, '%')
+                OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="findById" resultType="org.examplexxx.trainlog.entity.TrainingExercise">
+        SELECT id, name, muscle_group, category, difficulty, equipment,
+               description, tips, video_url, cover_url, sort_order, created_at
+        FROM training_exercise
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateVideoUrl">
+        UPDATE training_exercise
+        SET video_url = #{videoUrl}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 管理员：新增动作 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO training_exercise
+        (name, muscle_group, category, difficulty, equipment, description, tips,
+         video_url, cover_url, sort_order, created_at)
+        VALUES
+        (#{name}, #{muscleGroup}, #{category}, #{difficulty}, #{equipment},
+         #{description}, #{tips}, #{videoUrl}, #{coverUrl}, #{sortOrder}, #{createdAt})
+    </insert>
+
+    <!-- 管理员：编辑动作 -->
+    <update id="update">
+        UPDATE training_exercise
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="muscleGroup != null">muscle_group = #{muscleGroup},</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="difficulty != null">difficulty = #{difficulty},</if>
+            <if test="equipment != null">equipment = #{equipment},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="tips != null">tips = #{tips},</if>
+            <if test="videoUrl != null">video_url = #{videoUrl},</if>
+            <if test="coverUrl != null">cover_url = #{coverUrl},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 管理员：删除动作 -->
+    <delete id="deleteById">
+        DELETE FROM training_exercise WHERE id = #{id}
+    </delete>
+
+</mapper>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.WorkoutMapper">
+    <insert id="insertSession" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO training_session(user_id,client_id,request_hash,title,training_date)
+        VALUES(#{userId},#{clientId},#{requestHash},#{title},#{trainingDate})
+    </insert>
+    <select id="sessionByClient" resultType="org.examplexxx.trainlog.entity.WorkoutSession">
+        SELECT id,user_id,client_id,request_hash,title,training_date FROM training_session
+        WHERE user_id=#{userId} AND client_id=#{clientId}
+    </select>
+    <sql id="sessionColumns">
+        s.id,s.title,s.training_date,COUNT(r.id) AS record_count,
+        COALESCE(SUM(r.duration_minutes),0) AS total_minutes
+    </sql>
+    <select id="sessionById" resultType="org.examplexxx.trainlog.vo.WorkoutSessionVO">
+        SELECT <include refid="sessionColumns"/> FROM training_session s
+        LEFT JOIN training_record_detail d ON d.session_id=s.id
+        LEFT JOIN training_record r ON r.id=d.record_id AND r.user_id=s.user_id
+        WHERE s.id=#{id} AND s.user_id=#{userId}
+        GROUP BY s.id,s.title,s.training_date
+    </select>
+    <select id="sessions" resultType="org.examplexxx.trainlog.vo.WorkoutSessionVO">
+        SELECT <include refid="sessionColumns"/> FROM training_session s
+        LEFT JOIN training_record_detail d ON d.session_id=s.id
+        LEFT JOIN training_record r ON r.id=d.record_id AND r.user_id=s.user_id
+        WHERE s.user_id=#{userId}
+        GROUP BY s.id,s.title,s.training_date HAVING COUNT(r.id)&gt;0
+        ORDER BY s.training_date DESC,s.id DESC LIMIT 60
+    </select>
+    <select id="sessionRecords" resultType="org.examplexxx.trainlog.entity.TrainingRecord">
+        SELECT r.*,c.task_id FROM training_record r
+        JOIN training_record_detail d ON d.record_id=r.id
+        JOIN training_session s ON s.id=d.session_id
+        LEFT JOIN weekly_task_completion c ON c.record_id=r.id
+        WHERE s.id=#{sessionId} AND s.user_id=#{userId} AND r.user_id=#{userId} ORDER BY r.id
+    </select>
+    <insert id="assignSession">
+        INSERT INTO training_record_detail(record_id,session_id) VALUES(#{recordId},#{sessionId})
+        ON DUPLICATE KEY UPDATE session_id=VALUES(session_id)
+    </insert>
+    <insert id="setExercise">
+        INSERT INTO training_record_detail(record_id,exercise_id) VALUES(#{recordId},#{exerciseId})
+        ON DUPLICATE KEY UPDATE exercise_id=VALUES(exercise_id)
+    </insert>
+    <select id="exerciseCategory" resultType="string">
+        SELECT category FROM training_exercise WHERE id=#{exerciseId}
+    </select>
+    <select id="details" resultType="org.examplexxx.trainlog.vo.WorkoutInsightsVO$RecordDetail">
+        SELECT record_id,session_id,exercise_id FROM training_record_detail WHERE record_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <select id="sets" resultType="org.examplexxx.trainlog.dto.TrainingSetDTO">
+        SELECT record_id,set_number,reps,weight_kg,rest_seconds FROM training_record_set WHERE record_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY record_id,set_number
+    </select>
+    <delete id="deleteSets">DELETE FROM training_record_set WHERE record_id=#{recordId}</delete>
+    <insert id="insertSets">
+        INSERT INTO training_record_set(record_id,set_number,reps,weight_kg,rest_seconds) VALUES
+        <foreach collection="sets" item="s" separator=",">
+            (#{recordId},#{s.setNumber},#{s.reps},#{s.weightKg},#{s.restSeconds})
+        </foreach>
+    </insert>
+    <select id="personalRecords" resultType="org.examplexxx.trainlog.vo.WorkoutInsightsVO$PersonalRecord">
+        SELECT MAX(x.exercise_id) AS exercise_id,MAX(x.title) AS title,MAX(x.peak) AS max_weight,
+        MAX(x.volume) AS max_volume,SUM(x.volume) AS total_volume,COUNT(*) AS record_count,
+        MAX(x.training_date) AS last_date
+        FROM (
+            SELECT d.exercise_id, r.title,r.training_date,
+            CASE WHEN z.record_id IS NULL THEN COALESCE(r.weight_kg,0) ELSE z.peak END AS peak,
+            CASE WHEN z.record_id IS NULL THEN COALESCE(r.weight_kg,0)*COALESCE(r.sets,0)*COALESCE(r.reps,0) ELSE z.volume END AS volume,
+            CASE WHEN d.exercise_id IS NULL THEN CONCAT('title:',LOWER(TRIM(r.title))) ELSE CONCAT('exercise:',d.exercise_id) END AS exercise_key
+            FROM training_record r LEFT JOIN training_record_detail d ON d.record_id=r.id
+            LEFT JOIN (
+                SELECT rs.record_id,MAX(COALESCE(rs.weight_kg,0)) AS peak,SUM(COALESCE(rs.weight_kg,0)*rs.reps) AS volume
+                FROM training_record_set rs JOIN training_record rr ON rr.id=rs.record_id
+                WHERE rr.user_id=#{userId} GROUP BY rs.record_id
+            ) z ON z.record_id=r.id WHERE r.user_id=#{userId} AND r.category='STRENGTH'
+        ) x GROUP BY x.exercise_key ORDER BY max_weight DESC,max_volume DESC LIMIT 200
+    </select>
+    <select id="exerciseTrend" resultType="org.examplexxx.trainlog.vo.WorkoutInsightsVO$ExerciseTrendPoint">
+        SELECT r.training_date, COUNT(*) AS record_count,
+        MAX(CASE WHEN z.record_id IS NULL THEN r.weight_kg ELSE z.peak END) AS max_weight,
+        SUM(CASE WHEN z.record_id IS NULL THEN r.sets * r.reps ELSE z.total_reps END) AS reps,
+        SUM(CASE WHEN z.record_id IS NULL THEN r.sets ELSE z.total_sets END) AS sets,
+        SUM(CASE WHEN z.record_id IS NULL THEN COALESCE(r.weight_kg,0)*r.sets*r.reps ELSE z.volume END) AS volume
+        FROM training_record r LEFT JOIN training_record_detail d ON d.record_id=r.id
+        LEFT JOIN (SELECT rs.record_id,MAX(rs.weight_kg) AS peak,SUM(rs.reps) AS total_reps,COUNT(*) AS total_sets,
+            SUM(COALESCE(rs.weight_kg,0)*rs.reps) AS volume
+            FROM training_record_set rs JOIN training_record rr ON rr.id=rs.record_id
+            WHERE rr.user_id=#{userId} AND rr.training_date BETWEEN #{from} AND #{to} GROUP BY rs.record_id) z ON z.record_id=r.id
+        WHERE r.user_id=#{userId} AND r.category='STRENGTH' AND r.training_date BETWEEN #{from} AND #{to}
+        <choose>
+            <when test="exerciseId != null">AND d.exercise_id=#{exerciseId}</when>
+            <otherwise>AND d.exercise_id IS NULL AND LOWER(TRIM(r.title))=LOWER(TRIM(#{title}))</otherwise>
+        </choose>
+        GROUP BY r.training_date ORDER BY r.training_date
+    </select>
+    <select id="calendar" resultType="org.examplexxx.trainlog.vo.WorkoutInsightsVO$CalendarDay">
+        SELECT training_date,type,COUNT(*) AS record_count,SUM(duration_minutes) AS minutes
+        FROM training_record WHERE user_id=#{userId} AND training_date BETWEEN #{from} AND #{to}
+        GROUP BY training_date,type ORDER BY training_date,type
+    </select>
+    <select id="upcomingCoachTasks" resultType="org.examplexxx.trainlog.vo.WeeklyTaskVO">
+        SELECT t.id,t.week_start,t.scheduled_date,t.program_id,t.category,t.type,p.name AS program_name
+        FROM weekly_training_task t JOIN coach_student_relation rel ON rel.id=t.coach_relation_id AND rel.status='ACTIVE'
+        LEFT JOIN training_program p ON p.id=t.program_id
+        WHERE t.student_id=#{userId} AND t.week_start BETWEEN #{from} AND #{to}
+        ORDER BY t.id
+    </select>
+    <insert id="addNotification">
+        INSERT IGNORE INTO user_notification(user_id,event_key,kind,title,body,link_path)
+        VALUES(#{userId},#{eventKey},#{kind},#{title},#{body},#{linkPath})
+    </insert>
+    <select id="notifications" resultType="org.examplexxx.trainlog.vo.WorkoutInsightsVO$Notification">
+        SELECT id,kind,title,body,link_path,created_at,read_at FROM user_notification
+        WHERE user_id=#{userId} ORDER BY created_at DESC,id DESC LIMIT 100
+    </select>
+    <select id="unreadCount" resultType="int">
+        SELECT COUNT(*) FROM user_notification WHERE user_id=#{userId} AND read_at IS NULL
+    </select>
+    <update id="markRead">
+        UPDATE user_notification SET read_at=NOW(6) WHERE user_id=#{userId} AND read_at IS NULL
+        <if test="id != null">AND id=#{id}</if>
+    </update>
+</mapper>

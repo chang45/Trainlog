@@ -1,4 +1,5 @@
 import { fetchExerciseDetail } from '../api/exercise'
+import { exerciseDemo } from './exerciseDemos'
 
 const PLATFORM_PAGE = /(^|\.)(bilibili\.com|bilibili\.tv|b23\.tv|bili2233\.cn)\.?$/
 
@@ -15,6 +16,18 @@ export function getExerciseVideo(value) {
     return ''
   }
   return ''
+}
+
+export function exerciseMedia(item) {
+  const demo = exerciseDemo(item)
+  const custom = getExerciseVideo(item?.playbackUrl) || getExerciseVideo(item?.videoUrl)
+  return {
+    video: custom || demo?.video || '',
+    poster: item?.posterUrl || item?.coverUrl || demo?.poster || '',
+    builtIn: !custom && Boolean(demo),
+    sourcePage: !custom && demo ? demo.sourcePage : '',
+    note: !custom && demo ? demo.note : ''
+  }
 }
 
 // 长时间停留后，按需重新获取签名。只更新媒体字段，保留正在编辑的表单。

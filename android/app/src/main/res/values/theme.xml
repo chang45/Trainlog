@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">TrainLog</string>
+    <color name="primary">#285BF1</color>
+    <string name="secure_server">请输入 HTTPS 服务地址</string>
+    <string name="retry">点此重试</string>
+    <string name="remaining_seconds">%1$d 秒</string>
+    <string name="rest_done">休息结束</string>
+    <style name="AppTheme" parent="TrainLogBase"/>
+    <style name="TrainLogBase" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#111E38</item>
+        <item name="android:statusBarColor">#F5F7FB</item>
+        <item name="android:windowBackground">#F5F7FB</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

@@ -31,7 +31,7 @@ class AssistantStreamingTests {
         when(messages.findById(10L)).thenReturn(pending);
         when(messages.updateContent(eq(10L), anyString(), anyString())).thenReturn(1);
         return new AssistantServiceImpl(ark, properties, messages, mock(AuthMapper.class),
-                mock(UserNutritionTargetMapper.class), mock(TrainingRecordMapper.class), mock(DietRecordMapper.class),
+                mock(UserNutritionTargetMapper.class), mock(TrainingRecordMapper.class), mock(DietRecordMapper.class), mock(WorkoutMapper.class),
                 Runnable::run, Runnable::run, mock(PlatformTransactionManager.class));
     }
 

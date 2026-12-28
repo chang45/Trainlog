@@ -64,7 +64,7 @@ public class TrainingRecordController {
 
 
     /** 新增训练记录 */
-    @Operation(summary = "新增训练记录", description = "记录一次训练，可通过 taskId 将本次训练关联到一个周任务。")
+    @Operation(summary = "新增训练记录", description = "每个动作可独立记录，未指定 taskId 时自动匹配周任务。同一用户同一天同一训练类型最多完成一项周任务。")
     @PostMapping("/records")
     public Result<TrainingRecordVO> create(@RequestBody TrainingRecordDTO dto) {
         return Result.success(ResponseMessageConstant.RECORD_SAVED, trainingRecordService.create(dto));

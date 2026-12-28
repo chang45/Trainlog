@@ -1,0 +1,41 @@
+@startuml
+left to right direction
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+
+actor "用户\n(USER / COACH / ADMIN)" as U
+
+rectangle "TrainLog 好友私聊 / 实时聊天" {
+  usecase "建立聊天连接" as UC1
+  usecase "发送消息" as UC2
+  usecase "接收实时消息" as UC3
+  usecase "查看 / 补拉历史消息" as UC4
+  usecase "标记已读" as UC5
+  usecase "断线重连并同步" as UC6
+  usecase "校验登录与黑名单" as UC7
+  usecase "校验好友关系" as UC8
+  usecase "消息幂等保存" as UC9
+  usecase "多设备广播" as UC10
+}
+
+U --> UC1
+U --> UC2
+U --> UC3
+U --> UC4
+U --> UC5
+U --> UC6
+
+UC1 ..> UC7 : <<include>>
+UC2 ..> UC7 : <<include>>
+UC2 ..> UC8 : <<include>>
+UC2 ..> UC9 : <<include>>
+UC3 ..> UC10 : <<include>>
+UC6 ..> UC4 : <<include>>
+
+note bottom of U
+  三种登录角色共用同一聊天能力；
+  管理员在聊天中没有特殊权限。
+end note
+@enduml

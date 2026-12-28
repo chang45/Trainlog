@@ -188,17 +188,15 @@ onMounted(load)
         <span class="task-mark" :class="item.status.toLowerCase()"></span><div class="task-main"><strong>{{ item.type ? typeLabel(item.type) : item.category === 'CARDIO' ? '任意有氧' : '任意力量' }}</strong>
           <p>{{ item.scheduledDate || '本周内' }} · {{ item.note || '无附加说明' }}</p>
           <small>计划 {{ item.targetDuration ? `${item.targetDuration} 分钟` : '未设时长' }}<template v-if="item.targetDistance"> · {{ item.targetDistance }} 公里</template>
-            <template v-if="item.recordId"> → 实际 {{ item.actualDuration }} 分钟<template v-if="item.actualDistance"> · {{ item.actualDistance }} 公里</template>（{{ item.trainingDate }}）</template></small></div>
+          <template v-if="item.recordId"> → 实际 {{ item.actualDuration }} 分钟 · {{ item.recordCount || 1 }} 个动作<template v-if="item.actualDistance"> · {{ item.actualDistance }} 公里</template>（{{ item.trainingDate }}）</template></small>
+          <small v-if="item.targetDuration || Number(item.targetDistance)>0" style="display:block;margin-top:5px">
+            <template v-if="item.targetDuration">时长达成 {{ Math.round((item.actualDuration || 0)/item.targetDuration*100) }}%</template>
+            <template v-if="Number(item.targetDistance)>0"> · 距离达成 {{ Math.round((item.actualDistance || 0)/item.targetDistance*100) }}%</template>
+          </small></div>
         <span class="state">{{ { DONE: '已完成', MISSED: '缺课', UPCOMING: '待完成' }[item.status] }}</span>
         <button v-if="item.coachRelationId && !item.programId && !item.recordId" class="text-button" type="button" :disabled="saving" @click="remove(item.id)">删除</button>
       </div>
       </section>
-    </section>
-    <section class="detail-card"><h2>本周训练与点评</h2><p v-if="!records.length">暂无训练记录。</p>
-      <article v-for="record in records" :key="record.id" class="record-row"><div class="record-head"><strong>{{ record.title }}</strong><span>{{ record.trainingDate }} · {{ record.durationMinutes }} 分钟 · {{ record.taskId ? '已关联任务' : '额外训练' }}</span></div>
-        <p v-if="record.notes">{{ record.notes }}</p>
-        
-      </article>
     </section>
   </section>
 </template>

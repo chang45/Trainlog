@@ -3,8 +3,8 @@ import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
   plugins: [vue()],
-  // 教学媒体由私有 OSS 提供；界面素材由 src/assets 随前端构建。
-  publicDir: false,
+  // 内置动作示意视频随前端构建，管理员上传的视频继续使用 OSS。
+  publicDir: 'public',
   server: {
     port: 5173,
     proxy: {

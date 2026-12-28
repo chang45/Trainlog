@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import { formatDuration } from '../utils/format'
+import { recentDateRange } from '../utils/date'
 
 const props = defineProps({
   stats: Object,
@@ -28,7 +29,7 @@ const avgMinutes = computed(() => {
 
     <template v-else>
       <component :is="weekly ? RouterLink : 'div'" class="panel metric" :class="{ 'metric-link': weekly }"
-                 :to="weekly ? '/records' : undefined">
+                 :to="weekly ? { name: 'records', query: recentDateRange(7) } : undefined">
         <div class="metric-top"><span class="metric-label">{{ weekly ? '近 7 天训练' : '训练次数' }}</span><span class="metric-symbol"><AppIcon name="dumbbell" :size="22" /></span></div>
         <div class="metric-value">{{ stats?.sessions ?? 0 }}<small>次</small></div>
         <span class="metric-foot">平均每次 {{ avgMinutes }} 分钟<AppIcon v-if="weekly" name="arrow-right" :size="15" /></span>

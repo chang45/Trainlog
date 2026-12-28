@@ -1,0 +1,125 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  # 加载项目根目录的 .env（KEY=VALUE，按 properties 解析）
+  # optional: 表示文件不存在也不报错
+  config:
+    import:
+      # 优先从 classpath 加载（Maven 会把 src/main/resources/.env 复制到 target/classes）
+      - "optional:classpath:.env[.properties]"
+      # 兜底：项目根目录 / 仓库根目录
+      - "optional:file:.env[.properties]"
+      - "optional:file:backend1/TrainLog/.env[.properties]"
+  application:
+    name: trainlog-backend
+  profiles:
+    active: dev
+  data:
+    redis:
+      host: ${trainlog.redis.host}
+      port: ${trainlog.redis.port}
+      database: ${trainlog.redis.database}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    connection-timeout: 5s
+    # 开启发布确认和退回，方便确认消息有没有到 broker/队列
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 10
+        default-requeue-rejected: false
+        # 识别任务在数据库内持久化重试次数和退避时间，避免容器重试叠加。
+        retry:
+          enabled: false
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "jdbc:mysql://${trainlog.datasource.host}:${trainlog.datasource.port}/${trainlog.datasource.database}?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true"
+    username: ${trainlog.datasource.username}
+    password: ${trainlog.datasource.password}
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Shanghai
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+    default-property-inclusion: non_null
+
+app:
+  jwt:
+    admin-secret-key: ${trainlog.jwt.admin-secret-key}
+    admin-ttl: ${trainlog.jwt.admin-ttl}
+    admin-token-name: ${trainlog.jwt.admin-token-name}
+
+  captcha:
+    length: 4
+    ttl-seconds: 120
+    width: 120
+    height: 40
+    log-code: false
+  register:
+    enabled: ${REGISTER_ENABLED:true}
+    invite-code: ${REGISTER_INVITE_CODE:}
+  security:
+    captcha-per-minute: 20
+    login-per-minute: 10
+    register-per-minute: 5
+    register-per-hour: 3
+    max-failures: 5
+    failure-window-seconds: 600
+    lock-seconds: 600
+  seed:
+    username: ${trainlog.user.username}
+    password: ${trainlog.user.password}
+    nickname: ${trainlog.user.nickname}
+
+cors:
+  allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+
+
+ark:
+  api-key: ${trainlog.ark.api-key:}
+  base-url: ${trainlog.ark.base-url:https://ark.cn-beijing.volces.com/api/v3}
+  model: ${trainlog.ark.model:}
+  connect-timeout-seconds: ${trainlog.ark.connect-timeout-seconds:10}
+  timeout-seconds: ${trainlog.ark.timeout-seconds:60}
+  retry-times: ${trainlog.ark.retry-times:1}
+
+logging:
+  file:
+    name: logs/trainlog.log
+  level:
+    root: INFO
+    # 业务日志保持 INFO；需要看 SQL 时把下面这行临时改成 DEBUG
+    org.examplexxx.trainlog: INFO
+    # MyBatis 的 SqlSession / 连接日志（DEBUG）关掉，避免每个请求刷屏
+    org.mybatis: WARN
+    org.mybatis.spring: WARN
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  info:
+    title: trainLog项目接口文档
+    version: "2.0"
+    description: trainLog项目接口文档
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: org.examplexxx.trainlog.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    # 走 SLF4J，由 logback 控制级别；StdOutImpl 直接 System.out，同步阻塞且无法分级
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+

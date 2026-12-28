@@ -1,0 +1,17 @@
+name: trainlog-mobile
+services:
+  gateway:
+    image: trainlog-local-frontend:latest
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "${TRAINLOG_LAN_IP:?请配置局域网地址}:8443:8443"
+    volumes:
+      - ./gateway.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./tls:/etc/trainlog:ro
+      - ./download:/srv/mobile:ro
+    networks: [trainlog]
+networks:
+  trainlog:
+    external: true
+    name: trainlog-local_default

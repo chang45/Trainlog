@@ -11,4 +11,5 @@ public class AssistantChatDTO {
 
     @Schema(description = "向健身助手提出的问题")
     private String message;
+    private Long conversationId;
 }

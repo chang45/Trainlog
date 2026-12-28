@@ -2,6 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import MobileNavigation from './MobileNavigation.vue'
+import SelectionGlider from './SelectionGlider.vue'
+import { createWorkoutNavigation, workoutNavigationKey } from '../stores/workoutNavigation'
 import { showToast } from '../utils/toast'
 import TrainLogo from './TrainLogo.vue'
 import ProfileDialog from './ProfileDialog.vue'
@@ -9,6 +12,7 @@ import AchievementUnlock from './AchievementUnlock.vue'
 import { prepareAchievements, resetAchievementNotifications } from '../stores/achievements'
 import { fetchMe, logout } from '../api/auth'
 import { clearToken, getUser, saveUser, TOKEN_KEY } from '../api/http'
+import { syncNotifications, fetchUnreadNotifications } from '../api/workouts'
 import { useAssistant } from '../stores/assistant'
 
 const router = useRouter()
@@ -17,9 +21,32 @@ const user = ref(getUser())
 const sessionToken = localStorage.getItem(TOKEN_KEY)
 const profileOpen = ref(false)
 const sidebarNav = ref(null)
-const mobileNav = ref(null)
+const workout = createWorkoutNavigation(user.value, () => showToast('休息时间结束，可以开始下一组'))
+provide(workoutNavigationKey, workout)
+const { canResume, remaining, restText } = workout
+// Dashboard and history already have a primary training button.
+const showShortcut = computed(() => !['/', '/records'].includes(route.path) ||
+  (remaining.value > 0 && route.query.mode !== 'training'))
+const trainingLabel = computed(() => canResume.value ? '继续训练' : '开始训练')
+const trainingLink = computed(() => ({
+  name: 'records',
+  query: { ...(route.path === '/records' ? route.query : {}), mode: 'training' }
+}))
 const SIDEBAR_KEY = 'trainlog.sidebarCollapsed'
 const collapsed = ref(localStorage.getItem(SIDEBAR_KEY) === 'true')
+const unreadNotices = ref(0)
+const { sending: assistantSending, recoverBackground } = useAssistant()
+let noticeTimer
+let syncingNotices = false
+async function refreshUnread() {
+  try { unreadNotices.value = await fetchUnreadNotifications() || 0 } catch {}
+}
+async function refreshNotices() {
+  if (syncingNotices || document.hidden || !user.value) return
+  syncingNotices = true
+  try { await syncNotifications(); await refreshUnread() } catch {}
+  finally { syncingNotices = false }
+}
 const toggleLabel = computed(() => collapsed.value ? '展开侧边栏' : '收起侧边栏')
 
 function toggleSidebar() {
@@ -28,25 +55,28 @@ function toggleSidebar() {
 }
 
 const NAV_TRAIN = [
-  { to: '/', icon: 'grid', label: '训练概览', short: '概览' },
-  { to: '/plan', icon: 'calendar', label: '训练计划', short: '计划' },
-  { to: '/records', icon: 'list', label: '训练记录', short: '记录' },
+  { to: '/', icon: 'home', label: '训练概览', short: '概览' },
+  { to: '/plan', icon: 'plan', label: '训练计划', short: '计划' },
+  { to: '/records', icon: 'history', label: '训练记录', short: '记录' },
+  { to: '/training-3d', icon: 'cube', label: '3D 训练', short: '3D 训练' },
   { to: '/exercises', icon: 'dumbbell', label: '动作库', short: '动作' },
 ]
 
 const NAV_HEALTH = [
-  { to: '/diet', icon: 'bowl', label: '每日饮食', short: '饮食' },
+  { to: '/diet', icon: 'nutrition', label: '每日饮食', short: '饮食' },
   { to: '/stats', icon: 'chart', label: '数据统计', short: '统计' },
-  { to: '/achievements', icon: 'flame', label: '成就', short: '成就' }
+  { to: '/workout-insights', icon: 'calendar', label: '训练日历', short: '日历' },
+  { to: '/achievements', icon: 'trophy', label: '成就', short: '成就' }
 ]
 
 const NAV_SOCIAL = [
+  { to: '/notifications', icon: 'bell', label: '消息通知', short: '通知' },
   { to: '/friends', icon: 'users', label: '好友' },
   { to: '/assistant', icon: 'sparkles', label: 'AI 助手', short: '助手' }
 ]
 const NAV_COACH = [
   { to: '/coach', icon: 'users', label: '教练工作台', short: '教练', coachOnly: true },
-  { to: '/coach/invitations', icon: 'calendar', label: '教练邀请', short: '邀请' }
+  { to: '/coach/invitations', icon: 'mail', label: '教练邀请', short: '邀请' }
 ]
 const NAV_ADMIN = [{ to: '/admin', icon: 'shield', label: '管理后台', short: '管理' }]
 
@@ -60,6 +90,17 @@ const visibleGroups = computed(() => {
   return groups
 })
 const NAV_ALL = computed(() => visibleGroups.value.flatMap(group => group.items))
+const primaryPaths = ['/', '/plan', '/records', '/diet']
+const primaryNav = computed(() => primaryPaths.map(path => NAV_ALL.value.find(item => item.to === path)).filter(Boolean))
+const moreGroups = computed(() => {
+  const [training, health, ...otherGroups] = visibleGroups.value
+  return [{ label: '训练与数据', items: [...training.items, ...health.items] }, ...otherGroups]
+    .map(group => ({
+      label: group.label,
+      items: group.items.filter(item => !primaryPaths.includes(item.to))
+        .map(item => ({ ...item, active: isActive(item) }))
+    }))
+})
 const roleLabel = computed(() => ({ ADMIN: '管理员', COACH: '教练', USER: '训练者' }[user.value?.role] || '训练者'))
 
 /** 聊天页属于「好友」这一层，导航要保持高亮 */
@@ -77,20 +118,17 @@ function isActive(item) {
 // 路由切换时让当前入口始终处于导航的可见区域。
 async function revealActiveNav() {
   await nextTick()
-  for (const container of [sidebarNav.value, mobileNav.value]) {
-    if (!container?.clientWidth || !container?.clientHeight) continue
-    const active = container.querySelector('.is-active')
-    if (!active) continue
-    const frame = container.getBoundingClientRect()
-    const item = active.getBoundingClientRect()
-    if (item.top < frame.top) container.scrollTop -= frame.top - item.top
-    if (item.bottom > frame.bottom) container.scrollTop += item.bottom - frame.bottom
-    if (item.left < frame.left) container.scrollLeft -= frame.left - item.left
-    if (item.right > frame.right) container.scrollLeft += item.right - frame.right
-  }
+  const container = sidebarNav.value
+  if (!container?.clientHeight) return
+  const active = container.querySelector('.is-active')
+  if (!active) return
+  const frame = container.getBoundingClientRect()
+  const item = active.getBoundingClientRect()
+  if (item.top < frame.top) container.scrollTop -= frame.top - item.top
+  if (item.bottom > frame.bottom) container.scrollTop += item.bottom - frame.bottom
 }
 
-watch([() => route.path, () => user.value?.role, collapsed], revealActiveNav, { flush: 'post' })
+watch([() => route.path, () => user.value?.role, collapsed, showShortcut], revealActiveNav, { flush: 'post' })
 onMounted(revealActiveNav)
 
 const initial = computed(() => (user.value?.nickname || user.value?.username || 'T').slice(0, 1))
@@ -110,12 +148,17 @@ function syncSession(event) {
 
 onMounted(async () => {
   window.addEventListener('storage', syncSession)
+  window.addEventListener('trainlog-notifications-updated', refreshUnread)
+  window.addEventListener('focus', refreshNotices)
+  noticeTimer = window.setInterval(refreshNotices, 120000)
   try {
     const me = await fetchMe()
     if (localStorage.getItem(TOKEN_KEY) !== sessionToken) return
     user.value = me
     saveUser(me)
     void prepareAchievements()
+    void refreshNotices()
+    void recoverBackground().catch(() => {})
     // 资料不全时自动弹一次，保证训练/热量推算有足够信息
     if (!me.heightCm || !me.weightKg || !me.age || !me.gender) {
       profileOpen.value = true
@@ -133,6 +176,9 @@ function onProfileSaved(updated) {
 onBeforeUnmount(() => {
   window.removeEventListener('storage', syncSession)
   resetAchievementNotifications()
+  window.removeEventListener('trainlog-notifications-updated', refreshUnread)
+  window.removeEventListener('focus', refreshNotices)
+  window.clearInterval(noticeTimer)
 })
 
 async function onLogout() {
@@ -153,7 +199,7 @@ function onPasswordChanged() {
 function endSession() {
   if (localStorage.getItem(TOKEN_KEY) !== sessionToken) return
   clearToken()
-  useAssistant()
+  useAssistant() // Reset the old account's in-memory subscription, not its server job.
   user.value = null
   router.replace('/login')
 }
@@ -176,6 +222,7 @@ function endSession() {
       </div>
 
       <nav id="sidebar-nav" ref="sidebarNav" class="nav" aria-label="主导航">
+        <SelectionGlider class="nav-highlight" :selection="route.path" />
         <div v-for="group in visibleGroups" :key="group.label" class="nav-group" role="group" :aria-label="group.label">
           <span v-if="!collapsed" class="nav-label" aria-hidden="true">{{ group.label }}</span>
           <div class="nav-items">
@@ -191,10 +238,20 @@ function endSession() {
             >
               <span class="nav-symbol"><AppIcon :name="item.icon" :size="21" /></span>
               <span class="nav-item-label">{{ collapsed ? item.short || item.label : item.label }}</span>
+              <span v-if="item.to === '/notifications' && unreadNotices" class="notice-count">{{ unreadNotices > 99 ? '99+' : unreadNotices }}</span>
+              <span v-if="item.to === '/assistant' && assistantSending" class="assistant-progress-dot" title="AI 助手正在后台生成" aria-label="正在生成"></span>
             </router-link>
           </div>
         </div>
       </nav>
+
+      <router-link v-if="showShortcut" class="training-shortcut" :class="{ ongoing: canResume }"
+                   :to="trainingLink" :aria-label="trainingLabel" :title="collapsed ? trainingLabel : undefined">
+        <AppIcon v-if="!collapsed || !remaining" name="workout" :size="23" />
+        <span v-if="!collapsed">{{ trainingLabel }}</span>
+        <strong v-if="remaining">{{ restText }}</strong>
+        <AppIcon v-else-if="!collapsed" name="arrow-right" :size="18" class="shortcut-arrow" />
+      </router-link>
 
       <div class="sidebar-user">
         <button class="sidebar-profile" type="button" title="个人资料" aria-label="个人资料" @click="profileOpen = true">
@@ -215,10 +272,12 @@ function endSession() {
         <router-link to="/" class="topbar-brand">
           <TrainLogo />
         </router-link>
-        <button class="icon-btn mobile-logout" type="button" title="退出登录" aria-label="退出登录" @click="onLogout">
-          <AppIcon name="logout" :size="19" />
-        </button>
-        <button class="avatar avatar-btn" type="button" title="个人资料" @click="profileOpen = true">
+        <router-link class="icon-btn mobile-notices" to="/notifications" title="消息通知"
+                     :aria-label="unreadNotices ? '消息通知，' + unreadNotices + ' 条未读' : '消息通知'">
+          <AppIcon name="bell" :size="21" />
+          <i v-if="unreadNotices" class="more-dot"></i>
+        </router-link>
+        <button class="avatar avatar-btn" type="button" title="个人资料" aria-label="个人资料" @click="profileOpen = true">
           <img v-if="user?.avatarUrl" :src="user.avatarUrl" alt="" /><template v-else>{{ initial }}</template>
         </button>
       </header>
@@ -233,21 +292,65 @@ function endSession() {
         </div>
       </main>
 
-      <nav ref="mobileNav" class="tabbar" aria-label="底部导航">
-        <router-link
-          v-for="item in NAV_ALL"
-          :key="item.to"
-          :to="item.to"
-          class="tab-item"
-          :class="{ 'is-active': isActive(item) }"
-          :aria-current="isActive(item) ? 'page' : undefined"
-        >
-          <AppIcon :name="item.icon" :size="20" />
-          <span>{{ item.short || item.label }}</span>
-        </router-link>
-      </nav>
+      <MobileNavigation :primary="primaryNav" :groups="moreGroups" :unread="unreadNotices"
+                        :sending="assistantSending" :user="user" :role-label="roleLabel"
+                        @profile="profileOpen = true" @logout="onLogout" />
     </div>
     <ProfileDialog v-model:open="profileOpen" :user="user" @saved="onProfileSaved" @password-changed="onPasswordChanged" />
     <AchievementUnlock />
   </div>
 </template>
+
+<style scoped>
+.notice-count{font-size:10px;min-width:18px;padding:2px 4px;border-radius:10px;text-align:center;background:#f23e60;color:white;margin-left:auto;line-height:1.2}
+.assistant-progress-dot{display:block;flex-shrink:0;width:8px;height:8px;border-radius:50%;background:var(--action,#16864b);margin-left:auto;box-shadow:0 0 0 3px var(--action-soft,#e4f2e9)}
+.is-collapsed .nav-item-label{display:none}
+.is-collapsed .nav-item .notice-count{position:absolute;right:0;top:0;min-width:16px;font-size:10px;padding:1px 3px}
+.mobile-notices{position:relative;margin-left:auto;width:40px;height:40px;color:var(--text-1)}
+.mobile-notices.router-link-active{color:var(--action)}
+.more-dot{position:absolute;top:7px;left:calc(50% + 9px);width:7px;height:7px;background:var(--danger);border-radius:50%}
+.training-shortcut {
+  position: relative;
+  flex: none;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0 16px;
+  overflow: hidden;
+  border-radius: 14px;
+  color: white;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+  background: linear-gradient(110deg,#376eff,#1e50e4);
+  box-shadow: 0 5px 12px #285bf124;
+  transition: box-shadow .18s ease, transform .18s ease;
+}
+.training-shortcut::before {
+  content: '';
+  position: absolute;
+  right: 20%;
+  width: 13px;
+  height: 100%;
+  transform: skew(-24deg);
+  background: #ffffff0e;
+  box-shadow: 19px 0 #ffffff0e;
+}
+.training-shortcut.ongoing::before { display: none; }
+.training-shortcut > * { position: relative; }
+.training-shortcut:hover { box-shadow: 0 6px 17px #285bf144; }
+.training-shortcut:active { transform: scale(.98); }
+.training-shortcut strong, .shortcut-arrow { margin-left: auto; }
+.training-shortcut strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.is-collapsed .training-shortcut { padding: 0; margin-inline: 4px; justify-content: center; }
+.is-collapsed .training-shortcut strong { margin: 0; }
+.is-collapsed .nav-item .assistant-progress-dot { position: absolute; right: 6px; top: 6px; }
+@media (max-height: 770px) {
+  .training-shortcut { min-height: 40px; margin-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .training-shortcut { transform: none; transition: none; }
+}
+</style>

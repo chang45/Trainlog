@@ -1,0 +1,130 @@
+<svg width="933pt" height="456pt"
+ viewBox="0.00 0.00 933.00 456.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 438.09)">
+<title>G</title>
+<g id="clust1" class="cluster">
+<title>cluster_Client</title>
+<path fill="#f7fafc" stroke="#c0d4e5" d="M296,-330.49C296,-330.49 358,-330.49 358,-330.49 364,-330.49 370,-336.49 370,-342.49 370,-342.49 370,-400.09 370,-400.09 370,-406.09 364,-412.09 358,-412.09 358,-412.09 296,-412.09 296,-412.09 290,-412.09 284,-406.09 284,-400.09 284,-400.09 284,-342.49 284,-342.49 284,-336.49 290,-330.49 296,-330.49"/>
+<text xml:space="preserve" text-anchor="middle" x="327" y="-391.89" font-family="Microsoft YaHei" font-size="18.00">用户设备</text>
+</g>
+<g id="clust2" class="cluster">
+<title>cluster_Host</title>
+<path fill="#f7fafc" stroke="#c0d4e5" d="M20,-8C20,-8 509,-8 509,-8 515,-8 521,-14 521,-20 521,-20 521,-286.09 521,-286.09 521,-292.09 515,-298.09 509,-298.09 509,-298.09 20,-298.09 20,-298.09 14,-298.09 8,-292.09 8,-286.09 8,-286.09 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text xml:space="preserve" text-anchor="middle" x="264.5" y="-277.89" font-family="Microsoft YaHei" font-size="18.00">单台服务器 / 开发机（Windows）</text>
+</g>
+<!-- BROWSER -->
+<g id="node1" class="node">
+<title>BROWSER</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M349.92,-374.49C349.92,-374.49 304.08,-374.49 304.08,-374.49 298.08,-374.49 292.08,-368.49 292.08,-362.49 292.08,-362.49 292.08,-350.49 292.08,-350.49 292.08,-344.49 298.08,-338.49 304.08,-338.49 304.08,-338.49 349.92,-338.49 349.92,-338.49 355.92,-338.49 361.92,-344.49 361.92,-350.49 361.92,-350.49 361.92,-362.49 361.92,-362.49 361.92,-368.49 355.92,-374.49 349.92,-374.49"/>
+<text xml:space="preserve" text-anchor="middle" x="327" y="-351.99" font-family="Microsoft YaHei" font-size="15.00">浏览器</text>
+</g>
+<!-- NGINX -->
+<g id="node2" class="node">
+<title>NGINX</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M400.32,-260.49C400.32,-260.49 253.68,-260.49 253.68,-260.49 247.68,-260.49 241.68,-254.49 241.68,-248.49 241.68,-248.49 241.68,-223.53 241.68,-223.53 241.68,-217.53 247.68,-211.53 253.68,-211.53 253.68,-211.53 400.32,-211.53 400.32,-211.53 406.32,-211.53 412.32,-217.53 412.32,-223.53 412.32,-223.53 412.32,-248.49 412.32,-248.49 412.32,-254.49 406.32,-260.49 400.32,-260.49"/>
+<text xml:space="preserve" text-anchor="middle" x="327" y="-240.51" font-family="Microsoft YaHei" font-size="15.00">Nginx :80</text>
+<text xml:space="preserve" text-anchor="middle" x="327" y="-222.51" font-family="Microsoft YaHei" font-size="15.00">静态资源 + 反向代理</text>
+</g>
+<!-- BROWSER&#45;&gt;NGINX -->
+<g id="edge1" class="edge">
+<title>BROWSER&#45;&gt;NGINX</title>
+<path fill="none" stroke="#57738d" d="M327,-338C327,-319.93 327,-291.31 327,-269.15"/>
+<polygon fill="#57738d" stroke="#57738d" points="329.45,-269.21 327,-262.21 324.55,-269.21 329.45,-269.21"/>
+<text xml:space="preserve" text-anchor="middle" x="394.84" y="-309.69" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">本地 HTTP；生产预留 HTTPS</text>
+</g>
+<!-- FE -->
+<g id="node3" class="node">
+<title>FE</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M286.6,-161.12C286.6,-161.12 213.4,-161.12 213.4,-161.12 207.4,-161.12 201.4,-155.12 201.4,-149.12 201.4,-149.12 201.4,-124.17 201.4,-124.17 201.4,-118.17 207.4,-112.17 213.4,-112.17 213.4,-112.17 286.6,-112.17 286.6,-112.17 292.6,-112.17 298.6,-118.17 298.6,-124.17 298.6,-124.17 298.6,-149.12 298.6,-149.12 298.6,-155.12 292.6,-161.12 286.6,-161.12"/>
+<text xml:space="preserve" text-anchor="middle" x="250" y="-141.15" font-family="Microsoft YaHei" font-size="15.00">前端 dist</text>
+<text xml:space="preserve" text-anchor="middle" x="250" y="-123.15" font-family="Microsoft YaHei" font-size="15.00">Vue SPA</text>
+</g>
+<!-- NGINX&#45;&gt;FE -->
+<g id="edge2" class="edge">
+<title>NGINX&#45;&gt;FE</title>
+<path fill="none" stroke="#57738d" d="M307.97,-210.94C297.71,-197.97 284.95,-181.84 274.02,-168.01"/>
+<polygon fill="#57738d" stroke="#57738d" points="276.02,-166.59 269.75,-162.62 272.17,-169.63 276.02,-166.59"/>
+<text xml:space="preserve" text-anchor="middle" x="294.78" y="-182.72" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">/</text>
+</g>
+<!-- BE -->
+<g id="node4" class="node">
+<title>BE</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M475.88,-154.65C475.88,-154.65 332.12,-154.65 332.12,-154.65 326.12,-154.65 320.12,-148.65 320.12,-142.65 320.12,-142.65 320.12,-130.65 320.12,-130.65 320.12,-124.65 326.12,-118.65 332.12,-118.65 332.12,-118.65 475.88,-118.65 475.88,-118.65 481.88,-118.65 487.88,-124.65 487.88,-130.65 487.88,-130.65 487.88,-142.65 487.88,-142.65 487.88,-148.65 481.88,-154.65 475.88,-154.65"/>
+<text xml:space="preserve" text-anchor="middle" x="404" y="-132.15" font-family="Microsoft YaHei" font-size="15.00">Spring Boot :8080</text>
+</g>
+<!-- NGINX&#45;&gt;BE -->
+<g id="edge3" class="edge">
+<title>NGINX&#45;&gt;BE</title>
+<path fill="none" stroke="#57738d" d="M346.03,-210.94C357.93,-195.9 373.19,-176.6 385.06,-161.59"/>
+<polygon fill="#57738d" stroke="#57738d" points="386.9,-163.22 389.32,-156.21 383.06,-160.18 386.9,-163.22"/>
+<text xml:space="preserve" text-anchor="middle" x="391.94" y="-182.72" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">/api、/ws</text>
+</g>
+<!-- DB -->
+<g id="node5" class="node">
+<title>DB</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M133.68,-54.7C133.68,-56.84 107.38,-58.57 75,-58.57 42.62,-58.57 16.32,-56.84 16.32,-54.7 16.32,-54.7 16.32,-19.87 16.32,-19.87 16.32,-17.73 42.62,-16 75,-16 107.38,-16 133.68,-17.73 133.68,-19.87 133.68,-19.87 133.68,-54.7 133.68,-54.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M133.68,-54.7C133.68,-52.56 107.38,-50.83 75,-50.83 42.62,-50.83 16.32,-52.56 16.32,-54.7"/>
+<text xml:space="preserve" text-anchor="middle" x="75" y="-32.79" font-family="Microsoft YaHei" font-size="15.00">MySQL :3306</text>
+</g>
+<!-- BE&#45;&gt;DB -->
+<g id="edge4" class="edge">
+<title>BE&#45;&gt;DB</title>
+<path fill="none" stroke="#57738d" d="M342.38,-118.14C265.5,-96.29 144,-61.77 144,-61.77 144,-61.77 142.41,-61.23 139.72,-60.31"/>
+<polygon fill="#57738d" stroke="#57738d" points="140.51,-57.99 133.1,-58.05 138.93,-62.63 140.51,-57.99"/>
+</g>
+<!-- RD -->
+<g id="node6" class="node">
+<title>RD</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M272.68,-54.7C272.68,-56.84 246.38,-58.57 214,-58.57 181.62,-58.57 155.32,-56.84 155.32,-54.7 155.32,-54.7 155.32,-19.87 155.32,-19.87 155.32,-17.73 181.62,-16 214,-16 246.38,-16 272.68,-17.73 272.68,-19.87 272.68,-19.87 272.68,-54.7 272.68,-54.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M272.68,-54.7C272.68,-52.56 246.38,-50.83 214,-50.83 181.62,-50.83 155.32,-52.56 155.32,-54.7"/>
+<text xml:space="preserve" text-anchor="middle" x="214" y="-32.79" font-family="Microsoft YaHei" font-size="15.00">Redis :6379</text>
+</g>
+<!-- BE&#45;&gt;RD -->
+<g id="edge5" class="edge">
+<title>BE&#45;&gt;RD</title>
+<path fill="none" stroke="#57738d" d="M370.03,-118.24C339.67,-102.68 294.87,-79.73 261.06,-62.4"/>
+<polygon fill="#57738d" stroke="#57738d" points="262.28,-60.27 254.94,-59.26 260.05,-64.63 262.28,-60.27"/>
+</g>
+<!-- MQ -->
+<g id="node7" class="node">
+<title>MQ</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M513.08,-54.7C513.08,-56.84 464.19,-58.57 404,-58.57 343.81,-58.57 294.92,-56.84 294.92,-54.7 294.92,-54.7 294.92,-19.87 294.92,-19.87 294.92,-17.73 343.81,-16 404,-16 464.19,-16 513.08,-17.73 513.08,-19.87 513.08,-19.87 513.08,-54.7 513.08,-54.7"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M513.08,-54.7C513.08,-52.56 464.19,-50.83 404,-50.83 343.81,-50.83 294.92,-52.56 294.92,-54.7"/>
+<text xml:space="preserve" text-anchor="middle" x="404" y="-32.79" font-family="Microsoft YaHei" font-size="15.00">RabbitMQ :5672 / :15672</text>
+</g>
+<!-- BE&#45;&gt;MQ -->
+<g id="edge6" class="edge">
+<title>BE&#45;&gt;MQ</title>
+<path fill="none" stroke="#57738d" d="M404,-118.24C404,-104.08 404,-83.8 404,-67.21"/>
+<polygon fill="#57738d" stroke="#57738d" points="406.45,-67.43 404,-60.43 401.55,-67.43 406.45,-67.43"/>
+</g>
+<!-- CLOUD1 -->
+<g id="node8" class="node">
+<title>CLOUD1</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M758.72,-61.77C758.72,-61.77 547.28,-61.77 547.28,-61.77 541.28,-61.77 535.28,-55.77 535.28,-49.77 535.28,-49.77 535.28,-24.81 535.28,-24.81 535.28,-18.81 541.28,-12.81 547.28,-12.81 547.28,-12.81 758.72,-12.81 758.72,-12.81 764.72,-12.81 770.72,-18.81 770.72,-24.81 770.72,-24.81 770.72,-49.77 770.72,-49.77 770.72,-55.77 764.72,-61.77 758.72,-61.77"/>
+<text xml:space="preserve" text-anchor="middle" x="653" y="-41.79" font-family="Microsoft YaHei" font-size="15.00">火山方舟 API</text>
+<text xml:space="preserve" text-anchor="middle" x="653" y="-23.79" font-family="Microsoft YaHei" font-size="15.00">ark.cn&#45;beijing.volces.com</text>
+</g>
+<!-- BE&#45;&gt;CLOUD1 -->
+<g id="edge7" class="edge">
+<title>BE&#45;&gt;CLOUD1</title>
+<path fill="none" stroke="#57738d" d="M448.8,-118.13C486.37,-103.44 540.64,-82.22 583.79,-65.35"/>
+<polygon fill="#57738d" stroke="#57738d" points="584.67,-67.63 590.3,-62.8 582.89,-63.07 584.67,-67.63"/>
+<text xml:space="preserve" text-anchor="middle" x="561.75" y="-83.37" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">HTTPS</text>
+</g>
+<!-- CLOUD2 -->
+<g id="node9" class="node">
+<title>CLOUD2</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M884.84,-61.77C884.84,-61.77 805.16,-61.77 805.16,-61.77 799.16,-61.77 793.16,-55.77 793.16,-49.77 793.16,-49.77 793.16,-24.81 793.16,-24.81 793.16,-18.81 799.16,-12.81 805.16,-12.81 805.16,-12.81 884.84,-12.81 884.84,-12.81 890.84,-12.81 896.84,-18.81 896.84,-24.81 896.84,-24.81 896.84,-49.77 896.84,-49.77 896.84,-55.77 890.84,-61.77 884.84,-61.77"/>
+<text xml:space="preserve" text-anchor="middle" x="845" y="-41.79" font-family="Microsoft YaHei" font-size="15.00">阿里云 OSS</text>
+<text xml:space="preserve" text-anchor="middle" x="845" y="-23.79" font-family="Microsoft YaHei" font-size="15.00">oss&#45;cn&#45;*</text>
+</g>
+<!-- BE&#45;&gt;CLOUD2 -->
+<g id="edge8" class="edge">
+<title>BE&#45;&gt;CLOUD2</title>
+<path fill="none" stroke="#57738d" d="M488.36,-119.16C599.77,-97.38 782,-61.77 782,-61.77 782,-61.77 783.08,-61.36 784.95,-60.66"/>
+<polygon fill="#57738d" stroke="#57738d" points="785.57,-63.05 791.27,-58.31 783.85,-58.46 785.57,-63.05"/>
+<text xml:space="preserve" text-anchor="middle" x="698.96" y="-83.37" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">HTTPS</text>
+</g>
+</g>
+</svg>

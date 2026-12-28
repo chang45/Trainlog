@@ -123,6 +123,62 @@ class CoachMapperIntegrationTests {
 
     @Test
     @Transactional
+    void multipleExercisesOnSameDayShareOneWeeklyCredit() {
+        SysUser student = temporaryUser();
+        LocalDate monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        try {
+            BaseContext.setCurrentId(student.getId());
+            BaseContext.setRole("USER");
+            TrainingProgramDTO program = new TrainingProgramDTO();
+            program.setName("训练计划小组计数");
+            program.setGoal("MAINTAIN");
+            TrainingProgramItemDTO chest1 = new TrainingProgramItemDTO();
+            chest1.setCategory("STRENGTH"); chest1.setType("CHEST");
+            TrainingProgramItemDTO chest2 = new TrainingProgramItemDTO();
+            chest2.setCategory("STRENGTH"); chest2.setType("CHEST");
+            TrainingProgramItemDTO back = new TrainingProgramItemDTO();
+            back.setCategory("STRENGTH"); back.setType("BACK");
+            program.setItems(List.of(chest1, chest2, back));
+            programService.create(program);
+            coachService.myWeek(monday);
+
+            TrainingRecordDTO record = new TrainingRecordDTO();
+            record.setCategory("STRENGTH"); record.setType("CHEST");
+            record.setTitle("卧推"); record.setTrainingDate(monday);
+            record.setDurationMinutes(20); record.setSets(4); record.setReps(8);
+            var press = recordService.create(record);
+            assertTrue(press.getTaskId() != null);
+            record.setTitle("飞鸟");
+            var fly = recordService.create(record);
+            assertEquals(null, fly.getTaskId());
+            assertEquals(1L, coachService.myWeek(monday).stream().filter(row -> "DONE".equals(row.getStatus())).count());
+            assertEquals(2, recordService.stats(7).getSessions());
+
+            record.setType("BACK"); record.setTitle("划船");
+            var row = recordService.create(record);
+            assertTrue(row.getTaskId() != null);
+            assertEquals(2L, coachService.myWeek(monday).stream().filter(task -> "DONE".equals(task.getStatus())).count());
+
+            record.setType("CHEST"); record.setTitle("上斜卧推"); record.setTrainingDate(monday.plusDays(1));
+            var nextDay = recordService.create(record);
+            assertTrue(nextDay.getTaskId() != null);
+            assertEquals(3L, coachService.myWeek(monday).stream().filter(task -> "DONE".equals(task.getStatus())).count());
+
+            recordService.delete(press.getId());
+            assertEquals(fly.getId(), mapper.taskById(press.getTaskId()).getRecordId());
+            assertEquals(3L, coachService.myWeek(monday).stream().filter(task -> "DONE".equals(task.getStatus())).count());
+
+            record.setTrainingDate(monday.plusDays(1));
+            recordService.update(fly.getId(), record);
+            assertEquals(null, mapper.taskById(press.getTaskId()).getRecordId());
+            assertEquals(2L, coachService.myWeek(monday).stream().filter(task -> "DONE".equals(task.getStatus())).count());
+        } finally {
+            BaseContext.clear();
+        }
+    }
+
+    @Test
+    @Transactional
     void coachEditsBothProgramSourcesWithoutDeletingCompletedTasks() {
         SysUser coach = temporaryUser();
         SysUser student = temporaryUser();

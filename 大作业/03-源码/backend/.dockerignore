@@ -1,0 +1,12 @@
+target
+logs
+.git
+.idea
+*.iml
+*.log
+*.log.*
+.env
+.env.*
+**/.env
+**/application-dev.yml
+**/application-local.yml

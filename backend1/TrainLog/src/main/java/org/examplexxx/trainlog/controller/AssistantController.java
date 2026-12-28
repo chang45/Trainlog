@@ -14,6 +14,7 @@ import org.examplexxx.trainlog.service.AssistantService;
 import org.examplexxx.trainlog.utils.RedisRateLimiterUtil;
 import org.examplexxx.trainlog.vo.AssistantChatResultVO;
 import org.examplexxx.trainlog.vo.AssistantMessageVO;
+import org.examplexxx.trainlog.vo.AssistantConversationVO;
 import org.examplexxx.trainlog.vo.AssistantOverviewVO;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -60,7 +61,7 @@ public class AssistantController {
     @PostMapping("/chat")
     public Result<AssistantChatResultVO> chat(@RequestBody AssistantChatDTO dto) {
         checkAiRateLimit();
-        return Result.success(assistantService.chatAsync(dto == null ? null : dto.getMessage()));
+        return Result.success(assistantService.chatAsync(dto == null ? null : dto.getMessage(), dto == null ? null : dto.getConversationId()));
     }
 
     private void checkAiRateLimit() {
@@ -99,17 +100,33 @@ public class AssistantController {
     @Operation(summary = "查询最近的助手对话", description = "按时间从早到晚返回最近的对话，默认读取 20 条。")
     @GetMapping("/history")
     public Result<List<AssistantMessageVO>> history(
-            @Parameter(description = "读取最近的消息条数") @RequestParam(defaultValue = "20") int limit) {
-        return Result.success(assistantService.history(limit));
+            @Parameter(description = "读取最近的消息条数") @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(required = false) Long conversationId) {
+        return Result.success(assistantService.history(limit, conversationId));
     }
 
     /** 清空对话 */
     @Operation(summary = "清空我的助手对话", description = "清除当前用户与健身助手的对话历史，请确认后操作。")
     @DeleteMapping("/history")
-    public Result<Void> clear() {
-        assistantService.clear();
+    public Result<Void> clear(@RequestParam(required = false) Long conversationId) {
+        assistantService.clear(conversationId);
         return Result.<Void>success("已清空对话", null);
     }
+
+    @GetMapping("/conversations")
+    public Result<List<AssistantConversationVO>> conversations() { return Result.success(assistantService.conversations()); }
+
+    @PostMapping("/conversations")
+    public Result<AssistantConversationVO> createConversation() { return Result.success(assistantService.createConversation()); }
+
+    @DeleteMapping("/conversations/{id}")
+    public Result<Void> deleteConversation(@PathVariable Long id) { assistantService.deleteConversation(id); return Result.success(null); }
+
+    @PostMapping("/message/{id}/stop")
+    public Result<AssistantMessageVO> stop(@PathVariable Long id) { return Result.success(assistantService.stop(id)); }
+
+    @PostMapping("/message/{id}/retry")
+    public Result<AssistantChatResultVO> retry(@PathVariable Long id) { checkAiRateLimit(); return Result.success(assistantService.retry(id)); }
 
     /** 数据概览（欢迎页卡片） */
     @Operation(summary = "查询助手首页数据概览", description = "汇总当前用户的健身数据，供助手欢迎页展示。")

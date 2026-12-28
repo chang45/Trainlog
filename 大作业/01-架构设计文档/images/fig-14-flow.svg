@@ -1,0 +1,83 @@
+<svg width="588pt" height="314pt"
+ viewBox="0.00 0.00 588.00 314.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 296.48)">
+<title>G</title>
+<g id="clust1" class="cluster">
+<title>cluster_JVM</title>
+<path fill="#f7fafc" stroke="#c0d4e5" d="M20,-8C20,-8 532,-8 532,-8 538,-8 544,-14 544,-20 544,-20 544,-258.48 544,-258.48 544,-264.48 538,-270.48 532,-270.48 532,-270.48 20,-270.48 20,-270.48 14,-270.48 8,-264.48 8,-258.48 8,-258.48 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text xml:space="preserve" text-anchor="middle" x="276" y="-250.28" font-family="Microsoft YaHei" font-size="18.00">单个 Spring Boot JVM</text>
+</g>
+<!-- T1 -->
+<g id="node1" class="node">
+<title>T1</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M345.56,-148.92C345.56,-148.92 210.44,-148.92 210.44,-148.92 204.44,-148.92 198.44,-142.92 198.44,-136.92 198.44,-136.92 198.44,-111.96 198.44,-111.96 198.44,-105.96 204.44,-99.96 210.44,-99.96 210.44,-99.96 345.56,-99.96 345.56,-99.96 351.56,-99.96 357.56,-105.96 357.56,-111.96 357.56,-111.96 357.56,-136.92 357.56,-136.92 357.56,-142.92 351.56,-148.92 345.56,-148.92"/>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-128.94" font-family="Microsoft YaHei" font-size="15.00">Tomcat 请求线程池</text>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-110.94" font-family="Microsoft YaHei" font-size="15.00">max 200</text>
+</g>
+<!-- T2 -->
+<g id="node2" class="node">
+<title>T2</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M248.72,-64.96C248.72,-64.96 37.28,-64.96 37.28,-64.96 31.28,-64.96 25.28,-58.96 25.28,-52.96 25.28,-52.96 25.28,-28 25.28,-28 25.28,-22 31.28,-16 37.28,-16 37.28,-16 248.72,-16 248.72,-16 254.72,-16 260.72,-22 260.72,-28 260.72,-28 260.72,-52.96 260.72,-52.96 260.72,-58.96 254.72,-64.96 248.72,-64.96"/>
+<text xml:space="preserve" text-anchor="middle" x="143" y="-44.98" font-family="Microsoft YaHei" font-size="15.00">assistantExecutor</text>
+<text xml:space="preserve" text-anchor="middle" x="143" y="-26.98" font-family="Microsoft YaHei" font-size="15.00">core 2 / max 6 / queue 50</text>
+</g>
+<!-- T1&#45;&gt;T2 -->
+<g id="edge1" class="edge">
+<title>T1&#45;&gt;T2</title>
+<path fill="none" stroke="#57738d" d="M238.59,-99.51C223.2,-90.17 205.44,-79.39 189.44,-69.67"/>
+<polygon fill="#57738d" stroke="#57738d" points="190.77,-67.62 183.52,-66.08 188.23,-71.81 190.77,-67.62"/>
+</g>
+<!-- T3 -->
+<g id="node3" class="node">
+<title>T3</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M518.68,-64.96C518.68,-64.96 299.32,-64.96 299.32,-64.96 293.32,-64.96 287.32,-58.96 287.32,-52.96 287.32,-52.96 287.32,-28 287.32,-28 287.32,-22 293.32,-16 299.32,-16 299.32,-16 518.68,-16 518.68,-16 524.68,-16 530.68,-22 530.68,-28 530.68,-28 530.68,-52.96 530.68,-52.96 530.68,-58.96 524.68,-64.96 518.68,-64.96"/>
+<text xml:space="preserve" text-anchor="middle" x="409" y="-44.98" font-family="Microsoft YaHei" font-size="15.00">operationLogExecutor</text>
+<text xml:space="preserve" text-anchor="middle" x="409" y="-26.98" font-family="Microsoft YaHei" font-size="15.00">core 2 / max 4 / queue 500</text>
+</g>
+<!-- T1&#45;&gt;T3 -->
+<g id="edge2" class="edge">
+<title>T1&#45;&gt;T3</title>
+<path fill="none" stroke="#57738d" d="M316.24,-99.51C331.17,-90.17 348.41,-79.39 363.94,-69.67"/>
+<polygon fill="#57738d" stroke="#57738d" points="365.02,-71.89 369.65,-66.1 362.42,-67.73 365.02,-71.89"/>
+</g>
+<!-- T4 -->
+<g id="node4" class="node">
+<title>T4</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M164.28,-148.92C164.28,-148.92 27.72,-148.92 27.72,-148.92 21.72,-148.92 15.72,-142.92 15.72,-136.92 15.72,-136.92 15.72,-111.96 15.72,-111.96 15.72,-105.96 21.72,-99.96 27.72,-99.96 27.72,-99.96 164.28,-99.96 164.28,-99.96 170.28,-99.96 176.28,-105.96 176.28,-111.96 176.28,-111.96 176.28,-136.92 176.28,-136.92 176.28,-142.92 170.28,-148.92 164.28,-148.92"/>
+<text xml:space="preserve" text-anchor="middle" x="96" y="-128.94" font-family="Microsoft YaHei" font-size="15.00">RabbitMQ 监听容器</text>
+<text xml:space="preserve" text-anchor="middle" x="96" y="-110.94" font-family="Microsoft YaHei" font-size="15.00">concurrency 1</text>
+</g>
+<!-- T4&#45;&gt;T2 -->
+<g id="edge3" class="edge">
+<title>T4&#45;&gt;T2</title>
+<path fill="none" stroke="#57738d" d="M109.59,-99.73C114.42,-91.31 119.94,-81.7 125.07,-72.74"/>
+<polygon fill="#57738d" stroke="#57738d" points="127.16,-74.02 128.52,-66.73 122.91,-71.58 127.16,-74.02"/>
+</g>
+<!-- T5 -->
+<g id="node5" class="node">
+<title>T5</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M335.48,-232.88C335.48,-232.88 220.52,-232.88 220.52,-232.88 214.52,-232.88 208.52,-226.88 208.52,-220.88 208.52,-220.88 208.52,-195.92 208.52,-195.92 208.52,-189.92 214.52,-183.92 220.52,-183.92 220.52,-183.92 335.48,-183.92 335.48,-183.92 341.48,-183.92 347.48,-189.92 347.48,-195.92 347.48,-195.92 347.48,-220.88 347.48,-220.88 347.48,-226.88 341.48,-232.88 335.48,-232.88"/>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-212.9" font-family="Microsoft YaHei" font-size="15.00">WebSocket 会话</text>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-194.9" font-family="Microsoft YaHei" font-size="15.00">容器管理 I/O</text>
+</g>
+<!-- T5&#45;&gt;T1 -->
+<g id="edge4" class="edge">
+<title>T5&#45;&gt;T1</title>
+<path fill="none" stroke="#57738d" d="M278,-183.69C278,-175.61 278,-166.43 278,-157.78"/>
+<polygon fill="#57738d" stroke="#57738d" points="280.45,-157.89 278,-150.89 275.55,-157.89 280.45,-157.89"/>
+</g>
+<!-- T6 -->
+<g id="node6" class="node">
+<title>T6</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M524.12,-148.92C524.12,-148.92 391.88,-148.92 391.88,-148.92 385.88,-148.92 379.88,-142.92 379.88,-136.92 379.88,-136.92 379.88,-111.96 379.88,-111.96 379.88,-105.96 385.88,-99.96 391.88,-99.96 391.88,-99.96 524.12,-99.96 524.12,-99.96 530.12,-99.96 536.12,-105.96 536.12,-111.96 536.12,-111.96 536.12,-136.92 536.12,-136.92 536.12,-142.92 530.12,-148.92 524.12,-148.92"/>
+<text xml:space="preserve" text-anchor="middle" x="458" y="-128.94" font-family="Microsoft YaHei" font-size="15.00">定时任务</text>
+<text xml:space="preserve" text-anchor="middle" x="458" y="-110.94" font-family="Microsoft YaHei" font-size="15.00">Scheduled 1 线程</text>
+</g>
+<!-- T6&#45;&gt;T3 -->
+<g id="edge5" class="edge">
+<title>T6&#45;&gt;T3</title>
+<path fill="none" stroke="#57738d" d="M443.83,-99.73C438.74,-91.23 432.93,-81.51 427.53,-72.48"/>
+<polygon fill="#57738d" stroke="#57738d" points="429.78,-71.47 424.09,-66.72 425.58,-73.98 429.78,-71.47"/>
+</g>
+</g>
+</svg>

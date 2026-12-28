@@ -1,18 +1,27 @@
 <script setup>
-import { computed, inject, nextTick, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { fetchRecords, fetchStats } from '../api/training'
 import { fetchPrograms } from '../api/plan'
 import { fetchDietRecords } from '../api/diet'
 import AppIcon from '../components/AppIcon.vue'
+import TrainingWeek from '../components/TrainingWeek.vue'
 import DashboardHero from '../components/DashboardHero.vue'
 import TrainingMetrics from '../components/TrainingMetrics.vue'
 import RecordDialog from '../components/RecordDialog.vue'
 import { formatLoad, monthDay, weekdayOf } from '../utils/format'
 import { typeLabel, isCardio } from '../utils/trainingTypes'
 import TrainingInsights from '../components/TrainingInsights.vue'
+import DailyNutritionSummary from '../components/DailyNutritionSummary.vue'
+import MuscleHeatmap from '../components/MuscleHeatmap.vue'
 import { showToast } from '../utils/toast'
+import { proteinTargetForGoal, summarizeDiet } from '../utils/nutrition'
+import { useDailyTrainingEnergy } from '../utils/useDailyTrainingEnergy'
+import { useDietRecognition } from '../stores/dietRecognition'
+import { caloriePending } from '../utils/workouts'
+import { workoutNavigationKey } from '../stores/workoutNavigation'
 
 const currentUser = inject('currentUser', null)
+const { canResume } = inject(workoutNavigationKey)
 
 const stats = ref(null)
 const heatmapScroll = ref(null)
@@ -20,37 +29,21 @@ const statsYear = ref(null)
 const recent = ref([])
 const activeProgram = ref(null)
 const todayDiet = ref([])
+const dietLoading = ref(true)
+const dietFailed = ref(false)
+const programFailed = ref(false)
 const loading = ref(true)
 const dialogOpen = ref(false)
 const selectedDate = ref('')
 const editingRecord = ref(null)
+const muscleRefresh = ref(0)
 
-const recommendedProtein = computed(() => {
-  const user = currentUser?.value
-  if (!user) return null
-  const goal = activeProgram.value?.goal || 'MAINTAIN'
-  if (goal === 'BULK') return user.proteinBulk ? Number(user.proteinBulk) : null
-  if (goal === 'CUT') return user.proteinCut ? Number(user.proteinCut) : null
-  return user.proteinNormal ? Number(user.proteinNormal) : null
-})
-
-const todayProtein = computed(() =>
-  todayDiet.value.reduce((sum, item) => sum + (Number(item.protein) || 0), 0)
-)
+const recommendedProtein = computed(() => proteinTargetForGoal(currentUser?.value, activeProgram.value?.goal))
+const todayNutrition = computed(() => summarizeDiet(todayDiet.value))
 
 const dailyCalories = computed(() => {
   const value = currentUser?.value?.dailyCalories
   return value ? Number(value) : null
-})
-
-const totalCalories = computed(() => {
-  if (dailyCalories.value == null) return null
-  return dailyCalories.value + todayRecord.value.calories
-})
-
-const proteinPercent = computed(() => {
-  if (!recommendedProtein.value) return 0
-  return Math.min(100, Math.round((todayProtein.value / recommendedProtein.value) * 100))
 })
 
 function isoDate(date) {
@@ -60,6 +53,30 @@ function isoDate(date) {
 }
 
 const todayStr = isoDate(new Date())
+const trainingEnergy = useDailyTrainingEnergy(todayStr)
+const { completed, resumeRecognition } = useDietRecognition()
+let dietRequestId = 0
+async function loadDiet() {
+  const id = ++dietRequestId
+  dietLoading.value = true
+  dietFailed.value = false
+  try {
+    const data = await fetchDietRecords(todayStr)
+    if (id === dietRequestId) todayDiet.value = Array.isArray(data) ? data : []
+  } catch {
+    if (id === dietRequestId) dietFailed.value = true
+  } finally {
+    if (id === dietRequestId) dietLoading.value = false
+  }
+}
+watch(completed, result => {
+  if (result?.status === 'SUCCESS' && result.date === todayStr) void loadDiet()
+})
+watch(trainingEnergy.records, rows => {
+  // 同步首页最近训练中的估算状态，避免卡片与列表的热量结果不一致。
+  const byId = new Map(rows.map(row => [row.id, row]))
+  recent.value = recent.value.map(item => byId.get(item.id) || item)
+})
 
 const todayLabel = computed(() => {
   const now = new Date()
@@ -119,31 +136,26 @@ const heatmap = computed(() => {
   return { weeks, monthLabels: labels.filter((item) => item.week <= weeks.length - 3) }
 })
 
-const todayRecord = computed(() => {
-  const today = statsYear.value?.daily?.find((d) => d.date === todayStr)
-  return {
-    sessions: today?.sessions || 0,
-    minutes: today?.minutes || 0,
-    calories: today?.calories || 0
-  }
-})
-
 async function load() {
   loading.value = true
+  programFailed.value = false
   try {
-    const [statsData, yearData, page, programList, dietList] = await Promise.all([
+    const [statsResult, yearResult, pageResult, programResult] = await Promise.allSettled([
       fetchStats(7),
       fetchStats(365),
       fetchRecords({ page: 1, size: 5 }),
-      fetchPrograms(),
-      fetchDietRecords(todayStr)
+      fetchPrograms()
     ])
-    stats.value = statsData
-    statsYear.value = yearData
-    recent.value = Array.isArray(page?.items) ? page.items : []
-    const programListSafe = Array.isArray(programList) ? programList : []
+    stats.value = statsResult.status === 'fulfilled' ? statsResult.value : null
+    statsYear.value = yearResult.status === 'fulfilled' ? yearResult.value : null
+    const page = pageResult.status === 'fulfilled' ? pageResult.value : null
+    const byId = new Map(trainingEnergy.records.value.map(row => [row.id, row]))
+    recent.value = Array.isArray(page?.items) ? page.items.map(row => byId.get(row.id) || row) : []
+    programFailed.value = programResult.status !== 'fulfilled'
+    const programListSafe = Array.isArray(programResult.value) ? programResult.value : []
     activeProgram.value = programListSafe.find((program) => program.active) || null
-    todayDiet.value = Array.isArray(dietList) ? dietList : []
+    const rejected = [statsResult, yearResult, pageResult, programResult].find(result => result.status === 'rejected')
+    if (rejected) showToast(rejected.reason?.message || '部分数据读取失败', 'error')
   } catch (e) {
     showToast(e.message, 'error')
   } finally {
@@ -159,6 +171,8 @@ function onSaved() {
   selectedDate.value = ''
   editingRecord.value = null
   load()
+  muscleRefresh.value++
+  void trainingEnergy.refresh()
 }
 
 function openForDate(date) {
@@ -179,64 +193,44 @@ function openEdit(record) {
   dialogOpen.value = true
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadDiet()
+  void resumeRecognition()
+})
 </script>
 
 <template>
   <div class="dashboard">
-    <DashboardHero :date="todayLabel" :program="activeProgram" :goal="goalLabel(activeProgram?.goal)"
-                   :loading="loading" @record="openNew" />
-
-    <div class="overview-grid">
-      <TrainingMetrics :stats="stats" :loading="loading" weekly />
-
-      <section class="panel overview-today">
-        <header class="panel-head">
-          <h2 class="panel-title">今日训练</h2>
-          <span v-if="todayRecord.sessions" class="checkin-pill">
-            <AppIcon name="check" :size="14" />已打卡
-          </span>
-          <button v-else-if="!loading" class="text-button" type="button" @click="openForDate(todayStr)">
-            今日打卡
-          </button>
-        </header>
-        <div v-if="loading" class="panel-body"><div class="skeleton" style="height: 130px"></div></div>
-        <div v-else class="panel-body">
-          <div class="today-stats">
-            <div><span>次数</span><b>{{ todayRecord.sessions }}</b> 次</div>
-            <div><span>时长</span><b>{{ todayRecord.minutes }}</b> 分钟</div>
-            <div><span>消耗</span><b>{{ todayRecord.calories }}</b> 千卡</div>
-          </div>
-          <div class="today-status">
-            <span class="today-status-icon"><AppIcon :name="todayRecord.sessions ? 'check' : 'dumbbell'" :size="18" /></span>
-            <div>
-              <strong>{{ todayRecord.sessions ? '今天已完成训练' : '从今天的第一笔开始' }}</strong>
-              <span>{{ todayRecord.sessions ? '训练已记录，保持自己的节奏。' : '记录一次训练，点亮今天的打卡。' }}</span>
-            </div>
-            <router-link v-if="todayRecord.sessions" to="/records" class="today-status-action" aria-label="查看训练记录">
-              <AppIcon name="arrow-right" :size="18" />
-            </router-link>
-            <button v-else class="today-status-action" type="button" aria-label="记录今日训练" @click="openForDate(todayStr)">
-              <AppIcon name="plus" :size="18" />
-            </button>
-          </div>
-          <p v-if="dailyCalories" class="today-energy">
-            基础消耗 {{ dailyCalories }} 千卡 · 今日总消耗 {{ totalCalories }} 千卡
-          </p>
-          <router-link class="today-protein" to="/diet">
-            <span class="progress-label">
-              <span>蛋白质摄入</span>
-              <b>{{ todayProtein.toFixed(0) }}<template v-if="recommendedProtein"> / {{ recommendedProtein }}</template> g</b>
-              <AppIcon name="chevron-right" :size="15" />
-            </span>
-            <div v-if="recommendedProtein" class="progress-track">
-              <div class="progress-fill" :style="{ transform: `scaleX(${proteinPercent / 100})` }"></div>
-            </div>
-          </router-link>
-        </div>
-      </section>
+    <header class="page-head dashboard-head">
+      <div class="page-head-text">
+        <h1 class="page-title">训练概览</h1>
+        <p class="page-sub"><AppIcon name="calendar" :size="16" /> {{ todayLabel }}</p>
+      </div>
+      <div class="dashboard-actions">
+        <button class="btn btn-ghost" type="button" @click="openNew"><AppIcon name="plus" :size="18" /> 快速记录</button>
+        <router-link class="btn" :to="{name:'records',query:{mode:'training'}}"><AppIcon name="workout" :size="19" /> {{ canResume ? '继续训练' : '开始训练' }}</router-link>
+      </div>
+    </header>
+    <div class="today-layout">
+      <DashboardHero :program="activeProgram" :goal="goalLabel(activeProgram?.goal)" :loading="loading" :failed="programFailed" />
+      <TrainingWeek :today="todayStr" :daily="statsYear?.daily" :loading="loading" @record="openForDate" />
     </div>
 
+    <DailyNutritionSummary :date="todayStr" :date-label="todayLabel" :diet="todayNutrition" :diet-record-count="todayDiet.length"
+                           :diet-loading="dietLoading" :diet-failed="dietFailed" :training="trainingEnergy.summary.value"
+                           :training-loading="trainingEnergy.loading.value" :training-failed="trainingEnergy.failed.value"
+                           :protein-target="recommendedProtein" :goal-label="goalLabel(activeProgram?.goal)" :target-loading="loading"
+                           :target-failed="programFailed" :energy-reference="dailyCalories" show-diet-link />
+
+    <section class="training-overview" aria-labelledby="training-title">
+      <h2 class="training-heading" id="training-title">训练回顾</h2>
+      <div class="week-summary">
+        <TrainingMetrics :stats="stats" :loading="loading" weekly />
+      </div>
+    </section>
+
+    <MuscleHeatmap :end="todayStr" :refresh-key="muscleRefresh" />
 
     <TrainingInsights :stats="stats" :loading="loading" overview @record="openNew" />
 
@@ -319,7 +313,8 @@ onMounted(load)
               <div class="recent-title">{{ item.title }}</div>
               <div class="recent-meta">
                 <template v-if="formatLoad(item)">{{ formatLoad(item) }} · </template>
-                <template v-if="item.calories">{{ item.calories }} 千卡 · </template>
+                <template v-if="caloriePending(item)">热量估算中 · </template>
+                <template v-else-if="item.calories != null">{{ item.calories }} 千卡 · </template>
                 RPE {{ item.intensity || '—' }}
               </div>
             </div>
@@ -333,3 +328,57 @@ onMounted(load)
     <RecordDialog v-model:open="dialogOpen" :record="editingRecord" :preset-date="selectedDate" @saved="onSaved" />
   </div>
 </template>
+
+<style scoped>
+.dashboard {container-type:inline-size}
+.dashboard-head {align-items:center; margin-bottom:22px}
+.page-head-text,.dashboard-actions,.dashboard-head .page-sub {display:flex;align-items:center;gap:10px}
+.page-head-text {gap:18px}
+.dashboard-head .page-sub {margin:0; color:var(--text-3); gap:6px; font-size:13px}
+.today-layout {display:grid;grid-template-columns:minmax(0,1.48fr) minmax(330px,1fr);gap:20px;margin-bottom:26px}
+.dashboard :deep(.nutrition-heading>span) {display:none}
+.training-heading {font-size:18px;line-height:1.4;margin:0 0 14px}
+.training-overview {container: review / inline-size; margin-bottom:22px}
+.week-summary {background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:6px;box-shadow:var(--shadow-card)}
+.week-summary :deep(.metric-panel){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0}
+.week-summary :deep(.metric){padding:14px clamp(14px,2cqw,30px);border:0;border-radius:12px;box-shadow:none;background:none;min-height:0;backdrop-filter:none}
+.week-summary :deep(.metric+.metric::before){content:"";position:absolute;left:0;top:16%;height:68%;width:1px;background:var(--border)}
+.week-summary :deep(.metric-top){align-items:center;justify-content:flex-start;gap:8px}
+.week-summary :deep(.metric-label){padding:0;color:var(--text-2);font-size:14px}
+.week-summary :deep(.metric-symbol){position:absolute;top:17px;right:9%;width:42px;height:42px;background: url('../assets/fitness-icons.webp') no-repeat 0 0 / 200% 200%;border-radius:0}
+.week-summary :deep(.metric:nth-child(2) .metric-symbol){background-position:100% 0}
+.week-summary :deep(.metric:nth-child(3) .metric-symbol){background-position:0 100%}
+.week-summary :deep(.metric:nth-child(4) .metric-symbol){background-position:100% 100%}
+.week-summary :deep(.metric-symbol svg){display:none}
+.week-summary :deep(.metric-value){font-size:30px;color:var(--text-1);margin:8px 0 3px;line-height:1.25;animation:none;font-variant-numeric:tabular-nums}
+.week-summary :deep(.metric-value small){margin-left:6px;font-size:13px}
+.week-summary :deep(.metric-foot){border:0;padding:0;color:var(--text-3);font-size:12px;line-height:20px}
+.week-summary :deep(.metric-link:is(:hover,:focus-visible)){background-color:var(--action-soft)}
+.week-summary :deep(.metric-link:hover .metric-foot){color:var(--action)}
+@media(prefers-reduced-motion:no-preference){
+  .today-layout,.dashboard :deep(.nutrition-section),.training-overview {animation:dashboard-rise .4s backwards}
+  .dashboard :deep(.nutrition-section){animation-delay:60ms}
+  .training-overview{animation-delay:110ms}
+}
+@container (max-width:795px){
+  .today-layout{gap:14px}
+  .week-summary :deep(.metric-panel){grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
+  .week-summary :deep(.metric:nth-child(3)::before){display:none}
+}
+@container (max-width:715px){
+  .today-layout{grid-template-columns:1fr;margin-bottom:20px}
+  .today-layout :deep(.plan-hero){min-height:196px}
+}
+@container (max-width:620px){
+  .dashboard-head{align-items:stretch;flex-direction:column;gap:14px;margin-bottom:16px}
+  .page-head-text{justify-content:space-between;gap:5px}
+  .dashboard-actions{display:grid;grid-template-columns:1fr 1fr}
+}
+@container review (max-width:460px){
+  .week-summary :deep(.metric){padding:10px}
+  .week-summary :deep(.metric-symbol){width:28px;height:28px;top:10px;right:6%}
+  .week-summary :deep(.metric-label){font-size:12px}
+  .week-summary :deep(.metric-foot){font-size:11px;gap:2px}
+  .week-summary :deep(.metric-value){font-size:25px}
+}
+</style>

@@ -1,0 +1,21 @@
+TrainLog — anatomy.glb
+
+Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0
+https://github.com/Z-Anatomy/Models-of-human-anatomy
+Gauthier Kervyn (design, 3D and anatomy), Marcin Zielinski (Blender add-on),
+Lluís Vinent Juanico (Unity application) and the Z-Anatomy contributors.
+
+BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+https://creativecommons.org/licenses/by-sa/2.1/jp/
+
+Source meshes: MuscularSystem100.fbx and Regions of human body100.fbx
+https://github.com/LluisV/Z-Anatomy/tree/PC-Version/Resources/Models/FBX
+https://github.com/LluisV/Z-Anatomy/blob/PC-Version/LICENSE
+
+TrainLog adaptation: retained and remeshed anatomical reference surfaces, sculpted
+lean male proportions, facial features, hair and muscle contours, added sportswear and baked shading,
+split the surface by training target, simplified, quantized and converted to glTF.
+This derivative model is licensed under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+Intended as a fitness navigation illustration.

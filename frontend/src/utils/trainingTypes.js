@@ -12,7 +12,10 @@ export const TRAINING_GROUPS = [
       { value: 'CHEST', label: '胸部训练' },
       { value: 'SHOULDER', label: '肩部训练' },
       { value: 'BACK', label: '背部训练' },
-      { value: 'LEG', label: '腿部训练' }
+      { value: 'LEG', label: '腿部训练' },
+      { value: 'ABS', label: '腹部训练' },
+      { value: 'HIPS', label: '臀部训练' },
+      { value: 'ARM', label: '手臂训练' }
     ]
   },
   {
@@ -21,7 +24,14 @@ export const TRAINING_GROUPS = [
     types: [
       { value: 'INCLINE', label: '爬坡' },
       { value: 'CYCLING', label: '骑车' },
-      { value: 'RUNNING', label: '跑步' }
+      { value: 'RUNNING', label: '跑步' },
+      { value: 'WALKING', label: '步行' },
+      { value: 'JUMP_ROPE', label: '跳绳' },
+      { value: 'ROWING', label: '划船机' },
+      { value: 'ELLIPTICAL', label: '椭圆机' },
+      { value: 'SWIMMING', label: '游泳' },
+      { value: 'AEROBICS', label: '有氧操' },
+      { value: 'HIIT', label: '间歇训练' }
     ]
   }
 ]

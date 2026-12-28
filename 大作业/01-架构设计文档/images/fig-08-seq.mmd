@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant FE as 前端
+    participant INT as JWT 拦截器
+    participant TC as TrainingRecordController
+    participant TS as TrainingRecordServiceImpl
+    participant TM as TrainingRecordMapper
+    participant ASP as OperationLogAspect
+    participant DB as MySQL
+
+    FE->>INT: POST /api/training/records (admin-token)
+    INT->>INT: 校验签名/有效期/黑名单
+    INT->>TC: 放行（写入 BaseContext）
+    TC->>TS: create(dto)
+    TS->>TS: 校验 type/category/力量参数
+    TS->>TM: insert(record)
+    TM->>DB: INSERT
+    DB-->>TM: ok
+    TS-->>TC: TrainingRecordVO
+    TC-->>FE: Result.success
+    ASP->>ASP: 异步记录操作日志

@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant FE as 前端
+    participant DC as DietController
+    participant DP as DietRecognitionProducer
+    participant MQ as RabbitMQ
+    participant CC as DietRecognitionConsumer
+    participant ARK as 火山方舟
+    participant DB as MySQL
+    participant OSS as 阿里云 OSS
+
+    FE->>OSS: 上传图片（可选）
+    FE->>DC: POST /api/diet/recognize/async {imageBase64}
+    DC->>DP: submit(dto)
+    DP->>DB: 保存任务与分片输入后预留 QUEUED
+    DP->>MQ: publish(taskId, deliveryId)
+    MQ-->>DP: confirm ack
+    DP-->>FE: taskId（立即返回）
+    MQ->>CC: 消费消息
+    CC->>DB: 条件领取 QUEUED → PROCESSING
+    CC->>ARK: 视觉识别
+    ARK-->>CC: JSON 结果
+    CC->>DB: 单事务 INSERT diet_record + UPDATE SUCCESS + 清理输入
+    FE->>DC: GET /api/diet/tasks/{taskId}（轮询）
+    DC-->>FE: SUCCESS + recordId

@@ -13,7 +13,7 @@ public class TrainingExerciseDTO {
     @Schema(description = "动作名称")
     private String name;
 
-    /** 目标肌群：CHEST/BACK/LEG/SHOULDER/ARM/CORE/CARDIO */
+    /** 目标肌群：CHEST/BACK/LEG/HIPS/SHOULDER/ARM/CORE/CARDIO */
     @Schema(description = "目标肌群，如 CHEST")
     private String muscleGroup;
 

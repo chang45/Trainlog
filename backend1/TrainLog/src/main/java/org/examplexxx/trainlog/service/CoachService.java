@@ -32,4 +32,5 @@ public interface CoachService {
     List<TrainingRecordVO> studentRecords(Long studentId, LocalDate from, LocalDate to);
     Long linkRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type);
     Long reconcileRecord(Long recordId, Long studentId, Long taskId, LocalDate date, String category, String type);
+    void releaseRecord(Long recordId, Long studentId, LocalDate date, String type);
 }

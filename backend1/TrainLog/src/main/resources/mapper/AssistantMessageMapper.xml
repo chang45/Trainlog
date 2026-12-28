@@ -3,8 +3,8 @@
 <mapper namespace="org.examplexxx.trainlog.mapper.AssistantMessageMapper">
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO sys_assistant_message (user_id, role, content, status, created_at)
-        VALUES (#{userId}, #{role}, #{content}, #{status}, NOW())
+        INSERT INTO sys_assistant_message (user_id, conversation_id, role, content, status, created_at)
+        VALUES (#{userId}, #{conversationId}, #{role}, #{content}, #{status}, NOW())
     </insert>
 
     <update id="updateContent">
@@ -15,7 +15,7 @@
     </update>
 
     <select id="findById" resultType="org.examplexxx.trainlog.entity.AssistantMessage">
-        SELECT id, user_id, role, content, status, created_at
+        SELECT id, user_id, conversation_id, role, content, status, created_at
         FROM sys_assistant_message
         WHERE id = #{id}
     </select>
@@ -46,5 +46,45 @@
            content = CASE WHEN content IS NULL OR content = '' THEN #{content} ELSE CONCAT(content, CHAR(10), CHAR(10), #{content}) END
         WHERE status = 'PENDING' AND created_at &lt;= TIMESTAMPADD(SECOND, -#{seconds}, NOW())
     </update>
+
+    <insert id="insertConversation" useGeneratedKeys="true" keyProperty="conversation.id">
+        INSERT INTO sys_assistant_conversation(user_id,title) VALUES(#{userId},#{conversation.title})
+    </insert>
+    <select id="conversations" resultType="org.examplexxx.trainlog.vo.AssistantConversationVO">
+        SELECT c.id,c.title,c.updated_at,
+        (SELECT m.id FROM sys_assistant_message m WHERE m.user_id=c.user_id AND m.conversation_id=c.id AND m.status='PENDING' LIMIT 1) AS pending_message_id
+        FROM sys_assistant_conversation c WHERE c.user_id=#{userId} ORDER BY c.updated_at DESC,c.id DESC LIMIT 200
+    </select>
+    <select id="conversation" resultType="org.examplexxx.trainlog.vo.AssistantConversationVO">
+        SELECT c.id,c.title,c.updated_at,
+        (SELECT m.id FROM sys_assistant_message m WHERE m.user_id=c.user_id AND m.conversation_id=c.id AND m.status='PENDING' LIMIT 1) AS pending_message_id
+        FROM sys_assistant_conversation c WHERE c.user_id=#{userId} AND c.id=#{id}
+    </select>
+    <update id="touchConversation">
+        UPDATE sys_assistant_conversation SET updated_at=NOW(),title=CASE WHEN title='新对话' AND #{title} IS NOT NULL THEN #{title} ELSE title END
+        WHERE user_id=#{userId} AND id=#{id}
+    </update>
+    <select id="conversationHistory" resultType="org.examplexxx.trainlog.entity.AssistantMessage">
+        SELECT id,user_id,conversation_id,role,content,status,created_at FROM sys_assistant_message
+        WHERE user_id=#{userId} AND conversation_id=#{conversationId} ORDER BY id DESC LIMIT #{limit}
+    </select>
+    <select id="conversationContext" resultType="org.examplexxx.trainlog.entity.AssistantMessage">
+        SELECT id,user_id,conversation_id,role,content,status,created_at FROM sys_assistant_message
+        WHERE user_id=#{userId} AND conversation_id=#{conversationId} AND status='DONE'
+        <if test="beforeId != null">AND id &lt; #{beforeId}</if>
+        ORDER BY id DESC LIMIT #{limit}
+    </select>
+    <select id="previousQuestion" resultType="org.examplexxx.trainlog.entity.AssistantMessage">
+        SELECT id,user_id,conversation_id,role,content,status,created_at FROM sys_assistant_message
+        WHERE user_id=#{userId} AND conversation_id=#{conversationId} AND role='USER' AND id &lt; #{beforeId} ORDER BY id DESC LIMIT 1
+    </select>
+    <update id="stop">
+        UPDATE sys_assistant_message SET status='STOPPED' WHERE user_id=#{userId} AND id=#{id} AND role='ASSISTANT' AND status='PENDING'
+    </update>
+    <update id="supersede">
+        UPDATE sys_assistant_message SET status='SUPERSEDED' WHERE user_id=#{userId} AND id=#{id} AND role='ASSISTANT' AND status IN ('DONE','FAILED','STOPPED')
+    </update>
+    <delete id="deleteConversationMessages">DELETE FROM sys_assistant_message WHERE user_id=#{userId} AND conversation_id=#{conversationId}</delete>
+    <delete id="deleteConversation">DELETE FROM sys_assistant_conversation WHERE user_id=#{userId} AND id=#{id}</delete>
 
 </mapper>

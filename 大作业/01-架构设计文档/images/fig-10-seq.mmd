@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant FE as 前端
+    participant AC as AiController
+    participant AS as CaloriesServiceImpl
+    participant ARK as 火山方舟
+
+    FE->>AC: POST /api/ai/calories
+    AC->>AS: estimate(dto)
+    AS->>ARK: createResponse（超时 60s / 重试 1 次）
+    ARK--xAS: 超时 / 5xx
+    AS->>AS: catch → 记录 warn
+    AS->>AS: 使用 MET 公式兜底
+    AS-->>AC: CaloriesVO(source=FORMULA)
+    AC-->>FE: 200 + 结果 + 说明「公式估算」

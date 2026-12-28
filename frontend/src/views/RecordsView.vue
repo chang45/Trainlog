@@ -1,16 +1,26 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { deleteRecord, exportTraining, fetchRecords } from '../api/training'
 import AppIcon from '../components/AppIcon.vue'
+import SelectionGlider from '../components/SelectionGlider.vue'
 import RecordDialog from '../components/RecordDialog.vue'
+import { matchDateRange, recentDateRange } from '../utils/date'
 import { formatLoad, monthDay, weekdayOf } from '../utils/format'
 import { TRAINING_GROUPS, typeLabel, isCardio } from '../utils/trainingTypes'
 import { askConfirm } from '../utils/confirm'
 import { showToast } from '../utils/toast'
+import { caloriePending, calorieLabel } from '../utils/workouts'
+import { workoutNavigationKey } from '../stores/workoutNavigation'
 
 const route = useRoute()
 const router = useRouter()
+const { canResume } = inject(workoutNavigationKey)
+const WorkoutView = defineAsyncComponent(() => import('./WorkoutView.vue'))
+const trainingMode = computed(() => route.query.mode === 'training')
+const trainingLoaded = ref(trainingMode.value)
+const trainingSaving = ref(false)
+watch(trainingMode, active => { if (active) trainingLoaded.value = true })
 const knownTypes = new Set(TRAINING_GROUPS.flatMap(group => group.types.map(type => type.value)))
 const items = ref([])
 const loading = ref(true)
@@ -21,19 +31,47 @@ const size = 10
 
 const keyword = ref('')
 const typeFilter = ref(typeof route.query.type === 'string' ? route.query.type : '')
-const from = ref('')
-const to = ref('')
-const filtersOpen = ref(Boolean(typeFilter.value))
+const dateQuery = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
+const from = ref(dateQuery(route.query.from))
+const to = ref(dateQuery(route.query.to))
+const periods = [
+  { days: 0, label: '全部' }, { days: 1, label: '今天' },
+  { days: 7, label: '近 7 天' }, { days: 30, label: '近 30 天' }
+]
+const currentPeriod = computed(() => matchDateRange(from.value, to.value, periods))
+const invalidRange = computed(() => Boolean(from.value && to.value && from.value > to.value))
+const dateOpen = ref(currentPeriod.value === null)
+function selectPeriod(days) {
+  const range = recentDateRange(days)
+  from.value = range.from
+  to.value = range.to
+  dateOpen.value = false
+}
 const hasFilters = computed(() => Boolean(keyword.value.trim() || typeFilter.value || from.value || to.value))
 
 const dialogOpen = ref(false)
 const editing = ref(null)
 let requestId = 0
 let keywordTimer = null
+let calorieTimer = null
+let disposed = false
 
-async function load() {
+function scheduleCalorieRefresh() {
+  window.clearTimeout(calorieTimer)
+  if (!disposed && items.value.some(caloriePending)) {
+    calorieTimer = window.setTimeout(() => load(true), 3500)
+  }
+}
+
+async function load(silent = false) {
+  window.clearTimeout(calorieTimer)
   const id = ++requestId
-  loading.value = true
+  if (invalidRange.value) {
+    loading.value = false
+    dateOpen.value = true
+    return
+  }
+  if (!silent) loading.value = true
   try {
     const data = await fetchRecords({
       page: page.value,
@@ -43,14 +81,17 @@ async function load() {
       from: from.value || undefined,
       to: to.value || undefined
     })
-    if (id !== requestId) return
+    if (id !== requestId || disposed) return
     items.value = Array.isArray(data.items) ? data.items : []
     total.value = data.total
     totalPages.value = data.totalPages
   } catch (e) {
-    if (id === requestId) showToast(e.message, 'error')
+    if (id === requestId && !disposed && !silent) showToast(e.message, 'error')
   } finally {
-    if (id === requestId) loading.value = false
+    if (id === requestId && !disposed) {
+      loading.value = false
+      scheduleCalorieRefresh()
+    }
   }
 }
 
@@ -62,29 +103,48 @@ function reloadFirstPage() {
 watch(keyword, () => {
   window.clearTimeout(keywordTimer)
   keywordTimer = window.setTimeout(reloadFirstPage, 300)
-})
+}, { flush: 'sync' })
 
-watch([typeFilter, from, to], reloadFirstPage)
-watch(() => route.query.type, (type) => {
+watch(() => [route.query.type, route.query.from, route.query.to], ([type, start, end]) => {
   typeFilter.value = typeof type === 'string' ? type : ''
-  if (typeFilter.value) filtersOpen.value = true
+  from.value = dateQuery(start)
+  to.value = dateQuery(end)
+  if (currentPeriod.value === null) dateOpen.value = true
 })
-watch(typeFilter, (type) => {
-  if (route.query.type === (type || undefined)) return
-  router.replace({ query: { ...route.query, type: type || undefined } })
+watch([typeFilter, from, to], ([type, start, end]) => {
+  window.clearTimeout(keywordTimer)
+  reloadFirstPage()
+  if (invalidRange.value) return
+  if (route.query.type === (type || undefined) && route.query.from === (start || undefined) && route.query.to === (end || undefined)) return
+  router.replace({ query: { ...route.query, type: type || undefined, from: start || undefined, to: end || undefined } })
 })
 
 function resetFilters() {
   keyword.value = ''
   typeFilter.value = ''
-  from.value = ''
-  to.value = ''
-  reloadFirstPage()
+  selectPeriod(0)
 }
 
 function openCreate() {
   editing.value = null
   dialogOpen.value = true
+}
+
+function changeMode(active) {
+  if (trainingSaving.value || active === trainingMode.value) return
+  const query = { ...route.query }
+  if (active) query.mode = 'training'
+  else { delete query.mode; delete query.exercise }
+  router.push({ name: 'records', query })
+}
+
+function onWorkoutSaved() {
+  // 保存整次训练后立即刷新历史记录，用户可以在同页管理所有动作。
+  const query = { ...route.query }
+  delete query.mode
+  delete query.exercise
+  router.replace({ name: 'records', query })
+  reloadFirstPage()
 }
 
 function openEdit(item) {
@@ -147,70 +207,66 @@ async function onExport() {
 onMounted(() => {
   load()
 })
+onBeforeUnmount(() => {
+  disposed = true
+  window.clearTimeout(keywordTimer)
+  window.clearTimeout(calorieTimer)
+})
 </script>
 
 <template>
   <div>
-    <header class="page-head">
+    <header class="page-head records-head">
       <div class="page-head-text">
-        <h1 class="page-title">训练记录</h1>
-        <p class="page-sub">{{ hasFilters ? '筛选结果' : '全部训练' }} · {{ total }} 条记录</p>
+        <h1 class="page-title">{{ trainingMode ? '本次训练' : '训练记录' }}</h1>
+        <span v-if="!trainingMode && !invalidRange" class="page-sub" aria-live="polite">{{ total }} 条记录</span>
       </div>
       <div class="page-actions">
-        <button class="btn btn-ghost btn-sm filter-toggle" type="button" :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen">
-          <AppIcon name="filter" :size="15" />
-          筛选
-        </button>
-        <button class="btn btn-ghost btn-sm" type="button" title="按当前筛选导出 CSV" @click="onExport">
-          导出
-        </button>
-        <button class="btn" type="button" @click="openCreate">
-          <AppIcon name="plus" :size="16" />
-          记录训练
-        </button>
+        <button v-if="!trainingMode" class="btn btn-ghost export" type="button" :disabled="invalidRange" title="按所选日期导出 CSV" @click="onExport"><AppIcon name="download" :size="17" /> 导出</button>
+        <button class="btn btn-ghost" type="button" :disabled="trainingSaving" @click="openCreate"><AppIcon name="plus" :size="16" /> 快速记录</button>
+        <button v-if="!trainingMode" class="btn" type="button" @click="changeMode(true)"><AppIcon name="workout" :size="19" /> {{ canResume ? '继续训练' : '开始训练' }}</button>
+        <button v-else class="btn" type="button" :disabled="trainingSaving" @click="changeMode(false)"><AppIcon name="list" :size="16" /> 返回记录</button>
       </div>
     </header>
 
-    <div class="records-layout">
-      <aside class="panel filter-panel" :class="{ 'is-open': filtersOpen }">
-        <div class="filter-head">
-          <h2 class="panel-title">筛选</h2>
-          <button class="text-button" type="button" @click="resetFilters">重置</button>
+    <WorkoutView v-if="trainingLoaded" v-show="trainingMode" @saved="onWorkoutSaved" @saving="trainingSaving = $event" @show-records="changeMode(false)" />
+    <div v-show="!trainingMode" class="records-layout">
+      <section class="panel record-filters" aria-label="筛选训练记录">
+        <div class="filter-tools">
+          <div class="input-wrap">
+            <AppIcon name="search" :size="17" />
+            <input v-model="keyword" class="input" type="search" aria-label="搜索训练记录" placeholder="搜索训练项目或备注" />
+          </div>
+          <select v-model="typeFilter" class="input" aria-label="训练类型">
+            <option value="">全部项目</option>
+            <option v-if="typeFilter && !knownTypes.has(typeFilter)" :value="typeFilter">{{ typeLabel(typeFilter) }}</option>
+            <optgroup v-for="group in TRAINING_GROUPS" :key="group.value" :label="group.label">
+              <option v-for="item in group.types" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </optgroup>
+          </select>
+          <div class="periods" role="group" aria-label="训练日期">
+            <SelectionGlider class="period-marker" :selection="currentPeriod ?? 'custom'" />
+            <button v-for="p in periods" :key="p.days" type="button"
+                    :aria-pressed="currentPeriod === p.days" @click="selectPeriod(p.days)">{{ p.label }}</button>
+            <button type="button" :aria-expanded="dateOpen" :class="{ active: currentPeriod === null }"
+                    aria-controls="training-dates" @click="dateOpen = !dateOpen">
+              <AppIcon name="calendar" :size="16" /> 自定义
+            </button>
+          </div>
+          <button type="button" class="icon-btn reset" aria-label="重置筛选" title="重置筛选"
+                  :disabled="!hasFilters && !dateOpen" @click="resetFilters"><AppIcon name="refresh" :size="17" /></button>
         </div>
-        <div class="filter-fields">
-          <div class="field">
-            <label for="record-keyword">关键词</label>
-            <div class="input-wrap">
-              <AppIcon name="search" :size="16" />
-              <input id="record-keyword" v-model="keyword" class="input" type="search"
-                     placeholder="训练项目或备注" />
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="record-type">训练类型</label>
-            <select id="record-type" v-model="typeFilter" class="input">
-              <option value="">全部项目</option>
-              <option v-if="typeFilter && !knownTypes.has(typeFilter)" :value="typeFilter">{{ typeLabel(typeFilter) }}</option>
-              <optgroup v-for="group in TRAINING_GROUPS" :key="group.value" :label="group.label">
-                <option v-for="item in group.types" :key="item.value" :value="item.value">{{ item.label }}</option>
-              </optgroup>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="record-from">开始日期</label>
-            <input id="record-from" v-model="from" class="input" type="date" />
-          </div>
-
-          <div class="field">
-            <label for="record-to">结束日期</label>
-            <input id="record-to" v-model="to" class="input" type="date" />
-          </div>
+        <div v-show="dateOpen" id="training-dates" class="custom-dates">
+          <label>开始日期<input v-model="from" :max="to" class="input" type="date" /></label>
+          <label>结束日期<input v-model="to" :min="from" class="input" type="date" /></label>
         </div>
-      </aside>
+        <p v-if="invalidRange" role="alert" class="date-error">开始日期不能晚于结束日期</p>
+        <button v-if="!dateOpen && currentPeriod === null" type="button" class="text-button" @click="dateOpen = true">
+          {{ from || '不限' }} 至 {{ to || '不限' }}
+        </button>
+      </section>
 
-      <section class="records-main">
+      <section v-if="!invalidRange" class="records-main">
         <div v-if="loading" class="panel">
           <div v-for="i in 6" :key="i" class="skeleton-row">
             <div class="skeleton" style="width: 34px; height: 34px; border-radius: 8px"></div>
@@ -256,7 +312,7 @@ onMounted(() => {
                   <AppIcon :name="isCardio(item.type) ? 'route' : 'dumbbell'" :size="16" />
                   {{ typeLabel(item.type) }}
                 </span>
-                <strong>{{ item.title }}</strong>
+                <button type="button" :title="item.title" @click="openEdit(item)">{{ item.title }}</button>
               </div>
               <div class="record-meta">
                 <span>{{ formatLoad(item) || '未记录训练量' }}</span>
@@ -265,7 +321,7 @@ onMounted(() => {
               <div class="record-mobile-stats">
                 <span>RPE {{ item.intensity || '—' }}</span>
                 <span>{{ item.durationMinutes }} 分钟</span>
-                <span>{{ item.calories ? item.calories + ' 千卡' : '未记录热量' }}</span>
+                <span>{{ calorieLabel(item) }}</span>
               </div>
             </div>
 
@@ -279,7 +335,9 @@ onMounted(() => {
               {{ item.durationMinutes }}<small>分钟</small>
             </div>
             <div class="record-num optional">
-              {{ item.calories || '—' }}<small v-if="item.calories">千卡</small>
+              <span v-if="caloriePending(item)" class="calorie-pending" role="status">估算中…</span>
+              <button v-else-if="item.calorieStatus === 'FAILED'" type="button" class="text-button calorie-failed" title="编辑并保存以重新估算" @click="openEdit(item)">估算失败</button>
+              <template v-else>{{ item.calories ?? '—' }}<small v-if="item.calories != null">千卡</small><small v-if="item.calorieSource === 'AI' || item.calorieSource === 'FORMULA'" class="calorie-source">{{ item.calorieSource === 'AI' ? 'AI 估算' : '公式估算' }}</small></template>
             </div>
 
             <div class="record-actions">
@@ -292,7 +350,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="pager">
+          <div v-if="totalPages > 1" class="pager">
             <span class="pager-info">第 <b>{{ page }}</b> / {{ totalPages }} 页 · 共 <b>{{ total }}</b> 条</span>
             <div class="pager-btns">
               <button class="btn btn-ghost btn-sm" type="button" :disabled="page <= 1" @click="go(-1)">
@@ -309,6 +367,58 @@ onMounted(() => {
       </section>
     </div>
 
-    <RecordDialog v-model:open="dialogOpen" :record="editing" @saved="onSaved" />
+    <RecordDialog v-model:open="dialogOpen" :record="editing" :preset-date="from === to ? from : ''" @saved="onSaved" />
   </div>
 </template>
+
+<style scoped>
+.records-head,.records-head .page-head-text {align-items:center}
+.records-head .page-head-text {display:flex;gap:14px}
+.records-head .page-sub {margin:0;font-variant-numeric:tabular-nums}
+.record-filters {padding:14px 16px;display:grid;gap:14px;container-type:inline-size}
+.filter-tools {display:grid;align-items:center;gap:12px;grid-template-columns:minmax(0,1fr) minmax(130px,19%) auto 36px}
+.filter-tools .input {min-width:0;width:100%;background-color:var(--g-50)}
+.periods {position:relative;isolation:isolate;display:flex;align-items:center;border-radius:11px;background:var(--g-100);padding:4px}
+.period-marker {background:white;box-shadow:0 1px 5px #2330501c;border-radius:8px}
+.periods button {padding:0 clamp(9px,1.35cqw,21px);height:36px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;background:none;border:0;color:var(--text-2);font-size:14px;white-space:nowrap}
+.periods button:is(:hover,[aria-expanded=true]) {color:var(--action)}
+.periods [aria-pressed=true],.periods .active {color:var(--action);font-weight:650}
+.reset:disabled {opacity:.45;cursor:default}
+.custom-dates,.custom-dates label {display:flex;align-items:center;gap:12px}
+.custom-dates {padding-top:12px;border-top:1px solid var(--border);gap:20px}
+.custom-dates label {color:var(--text-2);font-size:14px;white-space:nowrap}
+.custom-dates input {min-width:0}
+.date-error {font-size:14px;color:var(--danger)}
+@container (max-width:750px) {
+  .filter-tools {grid-template-columns:minmax(0,1fr) 28% 32px;gap:9px}
+  .periods {grid-column:1/-1;grid-row:2}
+  .periods button {padding:0 4px;flex:1;font-size:13px}
+  .custom-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .custom-dates label {display:grid;gap:5px;min-width:0}
+}
+@media (max-width:720px) {
+  .records-head {position:relative;align-items:stretch;margin-bottom:14px;gap:12px}
+  .records-head .page-head-text {min-height:42px;gap:10px}
+  .records-head:has(.export) .page-head-text {padding-right:74px}
+  .records-head .page-sub {font-size:13px}
+  .records-head .page-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .records-head .btn {padding:0 8px;gap:6px;font-size:14px;min-height:44px;border-radius:13px}
+  .records-head .export {position:absolute;right:0;top:0;width:auto;background:transparent;border:0;box-shadow:none;color:var(--text-2)}
+  .records-head .export:active {background:var(--g-200)}
+  .record-filters {padding:10px}
+  .filter-tools .input {font-size:14px}
+  .filter-tools select {padding-left:6px;padding-right:18px;background-position:right 3px center}
+  .record-row {padding:14px 10px;gap:8px}
+  .record-actions {display:grid;gap:4px}
+  .record-actions .icon-btn {width:40px;height:40px}
+  .record-name button {line-height:24px}
+}
+@container (max-width:345px) {
+  .periods button {font-size:12px;gap:3px}
+  .periods svg {display:none}
+  .filter-tools {grid-template-columns:minmax(0,1fr) 90px 30px;gap:6px}
+}
+.calorie-pending,.calorie-failed,.calorie-source{font-size:12px;font-weight:500;color:var(--text-2)}
+.calorie-failed{color:#b45309}
+.calorie-source{display:block}
+</style>

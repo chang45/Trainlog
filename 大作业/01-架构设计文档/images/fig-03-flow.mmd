@@ -1,0 +1,22 @@
+flowchart TB
+    U1[健身训练者<br/>USER]
+    U2[平台管理员<br/>ADMIN]
+    U3[教练<br/>COACH]
+
+    SYS[TrainLog 平台<br/>训练记录 / 饮食 / AI / 社区]
+
+    EXT1[火山方舟大模型<br/>Ark / 豆包]
+    EXT2[阿里云 OSS<br/>图片存储]
+    EXT3[RabbitMQ<br/>消息中间件]
+    EXT4[Redis<br/>缓存与限流]
+    EXT5[MySQL<br/>业务数据]
+
+    U1 -->|记录训练/饮食、提问、聊天| SYS
+    U2 -->|维护动作库、分配角色、识别重试| SYS
+    U3 -->|邀请绑定、修改学员周计划| SYS
+
+    SYS -->|热量/蛋白/识别/对话| EXT1
+    SYS -->|上传饮食图片| EXT2
+    SYS -->|异步识别任务| EXT3
+    SYS -->|验证码/限流/黑名单| EXT4
+    SYS -->|持久化| EXT5

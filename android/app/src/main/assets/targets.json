@@ -1,0 +1,191 @@
+[
+  {
+    "id": "upper",
+    "group": "CHEST",
+    "label": "上胸",
+    "name": "胸大肌上部",
+    "height": 135,
+    "angle": 0,
+    "moves": "上斜哑铃卧推 上斜卧推 低位绳索夹胸"
+  },
+  {
+    "id": "middle",
+    "group": "CHEST",
+    "label": "中胸",
+    "name": "胸大肌中部",
+    "height": 129,
+    "angle": 0,
+    "moves": "杠铃卧推 哑铃卧推 器械坐姿推胸 哑铃飞鸟 蝴蝶机夹胸 绳索夹胸 俯卧撑 跪姿俯卧撑 窄距俯卧撑 哑铃地板卧推"
+  },
+  {
+    "id": "lower",
+    "group": "CHEST",
+    "label": "下胸",
+    "name": "胸大肌下部",
+    "height": 123,
+    "angle": 0,
+    "moves": "下斜哑铃卧推 双杠臂屈伸 上斜俯卧撑"
+  },
+  {
+    "id": "lats",
+    "group": "BACK",
+    "label": "背阔",
+    "name": "背阔肌",
+    "height": 118,
+    "angle": 180,
+    "moves": "引体向上 高位下拉 直臂绳索下压 宽握高位下拉 反握高位下拉 窄握下拉 器械辅助引体向上 单臂哑铃划船 器械单臂划船 坐姿绳索划船 杠铃划船 T杠划船"
+  },
+  {
+    "id": "traps",
+    "group": "BACK",
+    "label": "斜方",
+    "name": "斜方肌",
+    "height": 136,
+    "angle": 180,
+    "moves": "哑铃耸肩 面拉 胸托哑铃划船 杠铃划船"
+  },
+  {
+    "id": "scapula",
+    "group": "BACK",
+    "label": "肩胛区",
+    "name": "肩胛区",
+    "height": 131,
+    "angle": 180,
+    "moves": "坐姿绳索划船 胸托哑铃划船 面拉 弹力带肩外旋 T杠划船 单臂哑铃划船 器械单臂划船"
+  },
+  {
+    "id": "lumbar",
+    "group": "BACK",
+    "label": "下背",
+    "name": "下背部",
+    "height": 103,
+    "angle": 180,
+    "moves": "罗马椅挺身 硬拉 鸟狗式 罗马尼亚硬拉"
+  },
+  {
+    "id": "anterior",
+    "group": "SHOULDER",
+    "label": "前束",
+    "name": "三角肌前束",
+    "height": 136,
+    "angle": 26,
+    "moves": "哑铃前平举 站姿推举 坐姿哑铃推举 器械肩部推举 阿诺德推举 地雷管单臂推举"
+  },
+  {
+    "id": "lateral",
+    "group": "SHOULDER",
+    "label": "中束",
+    "name": "三角肌中束",
+    "height": 135,
+    "angle": 71,
+    "moves": "侧平举 单臂绳索侧平举 器械侧平举 站姿推举 坐姿哑铃推举"
+  },
+  {
+    "id": "rear",
+    "group": "SHOULDER",
+    "label": "后束",
+    "name": "三角肌后束",
+    "height": 133,
+    "angle": 153,
+    "moves": "俯身哑铃反向飞鸟 反向蝴蝶机飞鸟 面拉"
+  },
+  {
+    "id": "biceps",
+    "group": "ARM",
+    "label": "肱二头",
+    "name": "肱二头肌",
+    "height": 121,
+    "angle": 16,
+    "moves": "哑铃弯举 杠铃弯举 上斜哑铃弯举 牧师凳弯举 绳索弯举 集中弯举 交替锤式弯举"
+  },
+  {
+    "id": "triceps",
+    "group": "ARM",
+    "label": "肱三头",
+    "name": "肱三头肌",
+    "height": 120,
+    "angle": 162,
+    "moves": "绳索臂屈伸 绳索过顶臂屈伸 俯身哑铃臂屈伸 仰卧曲杆臂屈伸 单臂绳索下压 窄距俯卧撑 双杠臂屈伸"
+  },
+  {
+    "id": "forearm",
+    "group": "ARM",
+    "label": "前臂",
+    "name": "前臂肌群",
+    "height": 99,
+    "angle": 22,
+    "moves": "哑铃腕弯举 反握杠铃弯举 交替锤式弯举"
+  },
+  {
+    "id": "quad",
+    "group": "LEG",
+    "label": "股四头",
+    "name": "股四头肌",
+    "height": 57,
+    "angle": 0,
+    "moves": "坐姿腿屈伸 深蹲 腿举 哈克深蹲 史密斯深蹲 高脚杯深蹲 箭步蹲 保加利亚分腿蹲 箱式深蹲 反向箭步蹲 侧向箭步蹲"
+  },
+  {
+    "id": "ham",
+    "group": "LEG",
+    "label": "腘绳肌",
+    "name": "腘绳肌",
+    "height": 57,
+    "angle": 180,
+    "moves": "俯卧腿弯举 坐姿腿弯举 罗马尼亚硬拉 硬拉"
+  },
+  {
+    "id": "inner",
+    "group": "LEG",
+    "label": "内收",
+    "name": "大腿内收肌群",
+    "height": 58,
+    "angle": 0,
+    "moves": "侧向箭步蹲 高脚杯深蹲 深蹲"
+  },
+  {
+    "id": "calf",
+    "group": "LEG",
+    "label": "小腿",
+    "name": "小腿肌群",
+    "height": 29,
+    "angle": 180,
+    "moves": "站姿提踵 坐姿提踵"
+  },
+  {
+    "id": "maximus",
+    "group": "HIPS",
+    "label": "臀大肌",
+    "name": "臀大肌",
+    "height": 83,
+    "angle": 180,
+    "moves": "杠铃臀推 哑铃臀桥 自重臀桥 单腿臀桥 器械臀推 绳索后踢腿 四点跪姿后踢腿 台阶上步 保加利亚分腿蹲 罗马尼亚硬拉"
+  },
+  {
+    "id": "medius",
+    "group": "HIPS",
+    "label": "臀中肌",
+    "name": "臀中肌",
+    "height": 86,
+    "angle": 129,
+    "moves": "坐姿髋外展 弹力带侧向走 单腿臀桥"
+  },
+  {
+    "id": "abs",
+    "group": "CORE",
+    "label": "腹直肌",
+    "name": "腹直肌",
+    "height": 109,
+    "angle": 0,
+    "moves": "卷腹 反向卷腹 绳索跪姿卷腹 斜板卷腹 死虫式 仰卧举腿 悬垂屈膝举腿 罗马椅屈膝举腿 腹肌轮滚动 平板支撑"
+  },
+  {
+    "id": "side",
+    "group": "CORE",
+    "label": "侧腹",
+    "name": "腹斜肌",
+    "height": 108,
+    "angle": 42,
+    "moves": "侧平板支撑 俄罗斯转体 帕洛夫推举 仰卧交替触踝 鸟狗式"
+  }
+]

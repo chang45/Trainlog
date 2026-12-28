@@ -1,0 +1,169 @@
+classDiagram
+    class SysUser {
+        +Long id
+        +String username
+        +String passwordHash
+        +String nickname
+        +String avatarUrl
+        +String role
+        +Integer age
+        +String gender
+        +Integer enabled
+   
+    }
+
+    class TrainingRecord {
+        +Long id
+        +Long userId
+        +String title
+        +String category
+        +String type
+        +LocalDate trainingDate
+        +Integer durationMinutes
+        +BigDecimal distanceKm
+        +Integer sets
+        +Integer reps
+        +BigDecimal weightKg
+        +Integer calories
+        +Integer intensity
+   
+    }
+
+    class TrainingProgram {
+        +Long id
+        +Long userId
+        +String name
+        +String source
+        +Long createdBy
+        +Long coachRelationId
+        +String goal
+        +Boolean active
+   
+    }
+
+    class TrainingProgramItem {
+        +Long id
+        +Long programId
+        +String type
+        +String category
+        +String goal
+        +String note
+        +Integer sort
+   
+    }
+
+    class DietRecord {
+        +Long id
+        +Long userId
+        +String recognitionTaskId
+        +LocalDate eatenDate
+        +String mealType
+        +String foodName
+        +Integer calories
+        +BigDecimal protein
+        +BigDecimal carbs
+        +BigDecimal fat
+   
+    }
+
+    class DietRecognitionTask {
+        +Long id
+        +String taskId
+        +Long userId
+        +String status
+        +Long recordId
+        +String errorMessage
+        +String deliveryId
+        +int attemptCount
+        +int manualRetries
+   
+    }
+
+    class UserNutritionTarget {
+        +Long userId
+        +BigDecimal heightCm
+        +BigDecimal weightKg
+        +Integer dailyCalories
+        +Integer proteinNormal
+        +Integer proteinBulk
+        +Integer proteinCut
+   
+    }
+
+    class UserFriend {
+        +Long id
+        +Long userId
+        +Long friendId
+        +String status
+   
+    }
+
+    class ChatMessage {
+        +Long id
+        +Long fromUserId
+        +Long toUserId
+        +String content
+        +String type
+        +Boolean isRead
+   
+    }
+
+    class AssistantMessage {
+        +Long id
+        +Long userId
+        +String role
+        +String content
+        +String status
+   
+    }
+
+    class TrainingExercise {
+        +Long id
+        +String name
+        +String muscleGroup
+        +String category
+        +String difficulty
+        +String videoUrl
+   
+    }
+
+    class CoachInvitation {
+        +Long id
+        +Long coachId
+        +Long studentId
+        +String status
+        +LocalDateTime expiresAt
+   
+    }
+    class CoachRelation {
+        +Long id
+        +Long coachId
+        +Long studentId
+        +Boolean dietAccess
+        +Boolean bodyMetricsAccess
+        +String status
+   
+    }
+    class WeeklyTaskVO {
+        +Long id
+        +Long studentId
+        +Long programId
+        +Long recordId
+        +LocalDate weekStart
+        +String status
+   
+    }
+    SysUser "1" --> "0..*" CoachInvitation
+    SysUser "1" --> "0..*" CoachRelation
+    CoachRelation "0..1" --> "0..*" WeeklyTaskVO
+    TrainingProgram "0..1" --> "0..*" WeeklyTaskVO
+    SysUser "1" --> "0..*" TrainingRecord
+    SysUser "1" --> "0..*" DietRecord
+    SysUser "1" --> "0..*" TrainingProgram
+    SysUser "1" --> "0..1" UserNutritionTarget
+    SysUser "1" --> "0..*" UserFriend
+    SysUser "1" --> "0..*" ChatMessage
+    SysUser "1" --> "0..*" AssistantMessage
+    SysUser "1" --> "0..*" DietRecognitionTask
+    TrainingProgram "1" --> "0..*" TrainingProgramItem
+    DietRecognitionTask "0..1" --> "0..1" DietRecord

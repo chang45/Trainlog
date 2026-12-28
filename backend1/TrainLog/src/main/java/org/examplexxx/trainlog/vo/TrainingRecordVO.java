@@ -6,6 +6,8 @@ import org.springframework.beans.BeanUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import org.examplexxx.trainlog.dto.TrainingSetDTO;
 
 /**
  * 训练记录返回给前端的结构。
@@ -16,6 +18,9 @@ public class TrainingRecordVO {
 
     private Long id;
     private Long taskId;
+    private Long exerciseId;
+    private Long sessionId;
+    private List<TrainingSetDTO> setDetails = List.of();
     private String title;
     private String category;
     private String type;
@@ -26,6 +31,10 @@ public class TrainingRecordVO {
     private Integer reps;
     private BigDecimal weightKg;
     private Integer calories;
+    /** 自动估算：PENDING / PROCESSING / READY / FAILED；旧记录可能为空。 */
+    private String calorieStatus;
+    /** AI / FORMULA / MANUAL */
+    private String calorieSource;
     private Integer intensity;
     private String notes;
 

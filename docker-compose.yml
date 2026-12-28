@@ -17,6 +17,7 @@ services:
       - ./backend1/TrainLog/sql/training_exercise.sql:/docker-entrypoint-initdb.d/10-training-exercise.sql:ro
       - ./backend1/TrainLog/sql/training_exercise_videos.sql:/docker-entrypoint-initdb.d/11-training-exercise-videos.sql:ro
       - ./backend1/TrainLog/sql/training_exercise_expansion.sql:/docker-entrypoint-initdb.d/12-training-exercise-expansion.sql:ro
+      - ./backend1/TrainLog/sql/training_exercise_catalog.sql:/docker-entrypoint-initdb.d/13-training-exercise-catalog.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${TRAINLOG_DATASOURCE_PASSWORD:-123456}"]
       interval: 5s

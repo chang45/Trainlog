@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.ChatMessageMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_chat_message (from_user_id, to_user_id, client_message_id, content, type, is_read, created_at)
+        VALUES (#{fromUserId}, #{toUserId}, #{clientMessageId}, #{content}, #{type}, #{isRead}, NOW())
+    </insert>
+
+    <!-- 两人之间的消息：beforeId 拉更旧，afterId 拉更新 -->
+    <select id="findHistory" resultType="org.examplexxx.trainlog.entity.ChatMessage">
+        SELECT id, from_user_id, to_user_id, client_message_id, content, type, is_read, created_at
+        FROM sys_chat_message
+        WHERE ((from_user_id = #{userId} AND to_user_id = #{friendId})
+            OR (from_user_id = #{friendId} AND to_user_id = #{userId}))
+        <if test="beforeId != null">
+            AND id &lt; #{beforeId}
+        </if>
+        <if test="afterId != null">
+            AND id &gt; #{afterId}
+        </if>
+        <choose>
+            <when test="afterId != null">ORDER BY id ASC</when>
+            <otherwise>ORDER BY id DESC</otherwise>
+        </choose>
+        LIMIT #{size}
+    </select>
+
+    <select id="findByClientId" resultType="org.examplexxx.trainlog.entity.ChatMessage">
+        SELECT id, from_user_id, to_user_id, client_message_id, content, type, is_read, created_at
+        FROM sys_chat_message WHERE from_user_id = #{fromUserId} AND client_message_id = #{clientMessageId}
+    </select>
+    <select id="existsInConversation" resultType="int">
+        SELECT COUNT(*) FROM sys_chat_message WHERE id = #{id} AND
+        ((from_user_id = #{userId} AND to_user_id = #{friendId}) OR
+         (from_user_id = #{friendId} AND to_user_id = #{userId}))
+    </select>
+
+    <!-- 我的未读消息数 -->
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*)
+        FROM sys_chat_message
+        WHERE to_user_id = #{userId}
+          AND is_read = 0
+    </select>
+
+    <!-- 按好友分组统计未读数（好友列表徽标） -->
+    <select id="countUnreadGroupByFriend" resultType="org.examplexxx.trainlog.vo.UnreadCountVO">
+        SELECT from_user_id     AS friendId,
+               COUNT(*)         AS unreadCount
+        FROM sys_chat_message
+        WHERE to_user_id = #{userId}
+          AND is_read = 0
+        GROUP BY from_user_id
+    </select>
+
+    <!-- 把某好友发给我的消息标记为已读 -->
+    <update id="markRead">
+        UPDATE sys_chat_message
+        SET is_read = 1
+        WHERE to_user_id = #{userId}
+          AND from_user_id = #{friendId}
+          AND id &lt;= #{throughId}
+          AND is_read = 0
+    </update>
+
+</mapper>

@@ -7,6 +7,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 import org.examplexxx.trainlog.constant.AssistantConstant;
+import org.examplexxx.trainlog.constant.TrainingCalorieConstant;
 
 /**
  * 异步线程池配置。
@@ -16,6 +17,19 @@ import org.examplexxx.trainlog.constant.AssistantConstant;
  */
 @Configuration
 public class AsyncConfig {
+
+    /** 热量估算独占线程池；数据库保留待处理任务，不在内存中无限排队。 */
+    @Bean("trainingCalorieExecutor")
+    public Executor trainingCalorieExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(TrainingCalorieConstant.THREADS);
+        executor.setMaxPoolSize(TrainingCalorieConstant.THREADS);
+        executor.setQueueCapacity(0);
+        executor.setThreadNamePrefix("training-calorie-");
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
+        executor.initialize();
+        return executor;
+    }
 
     @Bean("operationLogExecutor")
     public ThreadPoolTaskExecutor operationLogExecutor() {

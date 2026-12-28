@@ -16,6 +16,7 @@ import org.examplexxx.trainlog.mapper.TrainingRecordMapper;
 import org.examplexxx.trainlog.service.impl.CoachServiceImpl;
 import org.examplexxx.trainlog.vo.WeeklyTaskVO;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import java.time.DayOfWeek;
@@ -33,6 +34,11 @@ class CoachAccessTests {
     private final TrainingProgramItemMapper items = mock(TrainingProgramItemMapper.class);
     private final CoachServiceImpl service = new CoachServiceImpl(mapper, auth, records,
             mock(TrainingProgramMapper.class), items);
+
+    @BeforeEach
+    void noDailyCompletionByDefault() {
+        when(mapper.dailyCompletion(anyLong(), any(LocalDate.class), anyString())).thenReturn(null);
+    }
 
     @AfterEach
     void clearContext() { BaseContext.clear(); }
@@ -103,6 +109,55 @@ class CoachAccessTests {
         LocalDate date = LocalDate.of(2026, 12, 16);
         when(mapper.nextMatchingTask(eq(20L), any(LocalDate.class), eq(date), any(LocalDate.class), eq("CARDIO"), eq("INCLINE"))).thenReturn(null);
         assertNull(service.linkRecord(8L, 20L, null, date, "CARDIO", "INCLINE"));
+        verify(mapper, never()).insertCompletion(anyLong(), anyLong());
+    }
+
+    @Test
+    void sameDayAndTypeDoesNotConsumeAnotherTask() {
+        LocalDate date = LocalDate.of(2026, 12, 16);
+        when(mapper.dailyCompletion(20L, date, "CHEST")).thenReturn(1L);
+        assertNull(service.linkRecord(9L, 20L, null, date, "STRENGTH", "CHEST"));
+        verify(mapper, never()).nextMatchingTask(anyLong(), any(), any(), any(), anyString(), anyString());
+        verify(mapper, never()).insertCompletion(anyLong(), anyLong());
+    }
+
+    @Test
+    void explicitTaskCannotBypassDailyLimit() {
+        LocalDate date = LocalDate.of(2026, 12, 16);
+        WeeklyTaskVO next = new WeeklyTaskVO();
+        next.setId(2L);
+        next.setStudentId(20L);
+        next.setWeekStart(LocalDate.of(2026, 12, 14));
+        next.setCategory("STRENGTH");
+        next.setType("CHEST");
+        when(mapper.taskForUpdate(2L)).thenReturn(next);
+        when(mapper.dailyCompletion(20L, date, "CHEST")).thenReturn(1L);
+        assertNull(service.linkRecord(9L, 20L, 2L, date, "STRENGTH", "CHEST"));
+        verify(mapper, never()).insertCompletion(anyLong(), anyLong());
+    }
+
+    @Test
+    void removingCreditedRecordTransfersCreditToSameDayTraining() {
+        LocalDate date = LocalDate.of(2026, 12, 16);
+        WeeklyTaskVO current = new WeeklyTaskVO();
+        current.setId(1L);
+        when(mapper.taskByRecord(8L)).thenReturn(current);
+        when(mapper.replacementRecord(20L, date, "CHEST", 8L)).thenReturn(9L);
+        service.releaseRecord(8L, 20L, date, "CHEST");
+        var order = inOrder(mapper);
+        order.verify(mapper).deleteCompletionByRecord(8L);
+        order.verify(mapper).insertCompletion(1L, 9L);
+    }
+
+    @Test
+    void removingLastRecordReopensWeeklyTask() {
+        LocalDate date = LocalDate.of(2026, 12, 16);
+        WeeklyTaskVO current = new WeeklyTaskVO();
+        current.setId(1L);
+        when(mapper.taskByRecord(8L)).thenReturn(current);
+        when(mapper.replacementRecord(20L, date, "CHEST", 8L)).thenReturn(null);
+        service.releaseRecord(8L, 20L, date, "CHEST");
+        verify(mapper).deleteCompletionByRecord(8L);
         verify(mapper, never()).insertCompletion(anyLong(), anyLong());
     }
 

@@ -29,6 +29,10 @@ export function formatKm(value) {
  * 力量 -> "4×8 @60kg" / "4 组" / "60kg"
  */
 export function formatLoad(item = {}) {
+  if (item.setDetails?.length) {
+    const maxWeight = Math.max(0,...item.setDetails.map(s => Number(s.weightKg) || 0))
+    return item.setDetails.length + ' 组 · 逐组记录' + (maxWeight ? ' · 最高 ' + formatKm(maxWeight) + ' kg' : '')
+  }
   if (item.distanceKm) {
     return `${formatKm(item.distanceKm)} 公里`
   }

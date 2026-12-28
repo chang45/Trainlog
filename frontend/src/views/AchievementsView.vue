@@ -82,7 +82,7 @@ onMounted(load)
 
 <template>
   <section class="achievements">
-    <header class="page-head">
+    <header class="page-head compact-head">
       <div class="page-head-text">
         <h1 class="page-title">训练成就</h1>
         <p class="page-sub">记录你的坚持，见证每一步进步。</p>
@@ -231,8 +231,7 @@ onMounted(load)
   .achievement-icon { width: 46px; height: 46px; }
 }
 @media (max-width: 640px) {
-  .achievements { gap: 20px; }
-  .achievements .page-head { align-items: flex-start; }
+  .achievements { gap: 14px; }
   .achievement-summary { grid-template-columns: 1fr; }
   .achievement-total { padding: 20px; }
   .total-number { font-size: 36px; line-height: 42px; }

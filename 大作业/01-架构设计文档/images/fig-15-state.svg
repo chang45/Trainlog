@@ -1,0 +1,117 @@
+<svg width="426pt" height="582pt"
+ viewBox="0.00 0.00 426.00 582.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 564.33)">
+<title>G</title>
+<!-- START -->
+<g id="node1" class="node">
+<title>START</title>
+<ellipse fill="#e5e7eb" stroke="#7298bd" stroke-width="1.2" cx="145.88" cy="-499.5" rx="46.83" ry="46.83"/>
+<text xml:space="preserve" text-anchor="middle" x="145.88" y="-495" font-family="Microsoft YaHei" font-size="15.00">START</text>
+</g>
+<!-- PENDING -->
+<g id="node2" class="node">
+<title>PENDING</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M176.15,-402.27C176.15,-402.27 115.6,-402.27 115.6,-402.27 109.6,-402.27 103.6,-396.27 103.6,-390.27 103.6,-390.27 103.6,-378.27 103.6,-378.27 103.6,-372.27 109.6,-366.27 115.6,-366.27 115.6,-366.27 176.15,-366.27 176.15,-366.27 182.15,-366.27 188.15,-372.27 188.15,-378.27 188.15,-378.27 188.15,-390.27 188.15,-390.27 188.15,-396.27 182.15,-402.27 176.15,-402.27"/>
+<text xml:space="preserve" text-anchor="middle" x="145.88" y="-379.77" font-family="Microsoft YaHei" font-size="15.00">PENDING</text>
+</g>
+<!-- START&#45;&gt;PENDING -->
+<g id="edge1" class="edge">
+<title>START&#45;&gt;PENDING</title>
+<path fill="none" stroke="#57738d" d="M145.88,-452.12C145.88,-438.06 145.88,-423.14 145.88,-410.96"/>
+<polygon fill="#57738d" stroke="#57738d" points="148.33,-411.15 145.88,-404.15 143.43,-411.15 148.33,-411.15"/>
+<text xml:space="preserve" text-anchor="middle" x="195.38" y="-423.87" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">提交事务保存任务与输入</text>
+</g>
+<!-- QUEUED -->
+<g id="node3" class="node">
+<title>QUEUED</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M229.06,-315.87C229.06,-315.87 172.69,-315.87 172.69,-315.87 166.69,-315.87 160.69,-309.87 160.69,-303.87 160.69,-303.87 160.69,-291.87 160.69,-291.87 160.69,-285.87 166.69,-279.87 172.69,-279.87 172.69,-279.87 229.06,-279.87 229.06,-279.87 235.06,-279.87 241.06,-285.87 241.06,-291.87 241.06,-291.87 241.06,-303.87 241.06,-303.87 241.06,-309.87 235.06,-315.87 229.06,-315.87"/>
+<text xml:space="preserve" text-anchor="middle" x="200.88" y="-293.37" font-family="Microsoft YaHei" font-size="15.00">QUEUED</text>
+</g>
+<!-- PENDING&#45;&gt;QUEUED -->
+<g id="edge2" class="edge">
+<title>PENDING&#45;&gt;QUEUED</title>
+<path fill="none" stroke="#57738d" d="M165.38,-365.77C175.13,-357.02 184.88,-348.27 184.88,-348.27 184.88,-348.27 188.72,-336.4 192.64,-324.29"/>
+<polygon fill="#57738d" stroke="#57738d" points="194.9,-325.28 194.72,-317.87 190.24,-323.77 194.9,-325.28"/>
+<text xml:space="preserve" text-anchor="middle" x="242.32" y="-337.47" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">条件预留本轮 deliveryId</text>
+</g>
+<!-- QUEUED&#45;&gt;PENDING -->
+<g id="edge5" class="edge">
+<title>QUEUED&#45;&gt;PENDING</title>
+<path fill="none" stroke="#57738d" d="M160.15,-310.43C124.23,-320.62 77.54,-333.87 77.54,-333.87 77.54,-333.87 77.54,-348.27 77.54,-348.27 77.54,-348.27 89.93,-354.62 104.16,-361.9"/>
+<polygon fill="#57738d" stroke="#57738d" points="103.01,-364.07 110.36,-365.08 105.25,-359.71 103.01,-364.07"/>
+<text xml:space="preserve" text-anchor="middle" x="128.71" y="-337.47" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">发送失败/超时，仍可重试</text>
+</g>
+<!-- PROCESSING -->
+<g id="node4" class="node">
+<title>PROCESSING</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M131.08,-229.47C131.08,-229.47 44.67,-229.47 44.67,-229.47 38.67,-229.47 32.67,-223.47 32.67,-217.47 32.67,-217.47 32.67,-205.47 32.67,-205.47 32.67,-199.47 38.67,-193.47 44.67,-193.47 44.67,-193.47 131.08,-193.47 131.08,-193.47 137.08,-193.47 143.08,-199.47 143.08,-205.47 143.08,-205.47 143.08,-217.47 143.08,-217.47 143.08,-223.47 137.08,-229.47 131.08,-229.47"/>
+<text xml:space="preserve" text-anchor="middle" x="87.88" y="-206.97" font-family="Microsoft YaHei" font-size="15.00">PROCESSING</text>
+</g>
+<!-- QUEUED&#45;&gt;PROCESSING -->
+<g id="edge3" class="edge">
+<title>QUEUED&#45;&gt;PROCESSING</title>
+<path fill="none" stroke="#57738d" d="M168.38,-279.37C152.13,-270.62 135.88,-261.87 135.88,-261.87 135.88,-261.87 122.98,-248.6 110.56,-235.82"/>
+<polygon fill="#57738d" stroke="#57738d" points="112.62,-234.43 105.99,-231.11 109.11,-237.84 112.62,-234.43"/>
+<text xml:space="preserve" text-anchor="middle" x="176.38" y="-251.07" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">消费者抢占有效租约</text>
+</g>
+<!-- FAILED -->
+<g id="node6" class="node">
+<title>FAILED</title>
+<path fill="#fee2e2" stroke="#7298bd" stroke-width="1.2" d="M257.9,-143.07C257.9,-143.07 209.85,-143.07 209.85,-143.07 203.85,-143.07 197.85,-137.07 197.85,-131.07 197.85,-131.07 197.85,-119.07 197.85,-119.07 197.85,-113.07 203.85,-107.07 209.85,-107.07 209.85,-107.07 257.9,-107.07 257.9,-107.07 263.9,-107.07 269.9,-113.07 269.9,-119.07 269.9,-119.07 269.9,-131.07 269.9,-131.07 269.9,-137.07 263.9,-143.07 257.9,-143.07"/>
+<text xml:space="preserve" text-anchor="middle" x="233.88" y="-120.57" font-family="Microsoft YaHei" font-size="15.00">FAILED</text>
+</g>
+<!-- QUEUED&#45;&gt;FAILED -->
+<g id="edge7" class="edge">
+<title>QUEUED&#45;&gt;FAILED</title>
+<path fill="none" stroke="#57738d" d="M209.38,-279.37C213.63,-270.62 217.88,-261.87 217.88,-261.87 217.88,-261.87 226.19,-191.3 230.83,-151.91"/>
+<polygon fill="#57738d" stroke="#57738d" points="233.25,-152.29 231.64,-145.05 228.39,-151.71 233.25,-152.29"/>
+<text xml:space="preserve" text-anchor="middle" x="242.38" y="-207.87" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">达到3次</text>
+</g>
+<!-- PROCESSING&#45;&gt;PENDING -->
+<g id="edge6" class="edge">
+<title>PROCESSING&#45;&gt;PENDING</title>
+<path fill="none" stroke="#57738d" d="M82.12,-229.83C75.51,-249.8 65.54,-279.87 65.54,-279.87 65.54,-279.87 65.54,-315.87 65.54,-315.87 65.54,-315.87 72.88,-348.27 72.88,-348.27 72.88,-348.27 86.35,-354.73 101.73,-362.1"/>
+<polygon fill="#57738d" stroke="#57738d" points="100.64,-364.3 108.01,-365.12 102.76,-359.88 100.64,-364.3"/>
+<text xml:space="preserve" text-anchor="middle" x="107.71" y="-294.27" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">异常/超时，仍可重试</text>
+</g>
+<!-- SUCCESS -->
+<g id="node5" class="node">
+<title>SUCCESS</title>
+<path fill="#dcfce7" stroke="#7298bd" stroke-width="1.2" d="M71.75,-143.07C71.75,-143.07 12,-143.07 12,-143.07 6,-143.07 0,-137.07 0,-131.07 0,-131.07 0,-119.07 0,-119.07 0,-113.07 6,-107.07 12,-107.07 12,-107.07 71.75,-107.07 71.75,-107.07 77.75,-107.07 83.75,-113.07 83.75,-119.07 83.75,-119.07 83.75,-131.07 83.75,-131.07 83.75,-137.07 77.75,-143.07 71.75,-143.07"/>
+<text xml:space="preserve" text-anchor="middle" x="41.88" y="-120.57" font-family="Microsoft YaHei" font-size="15.00">SUCCESS</text>
+</g>
+<!-- PROCESSING&#45;&gt;SUCCESS -->
+<g id="edge4" class="edge">
+<title>PROCESSING&#45;&gt;SUCCESS</title>
+<path fill="none" stroke="#57738d" d="M65.04,-192.97C53.62,-184.22 42.21,-175.47 42.21,-175.47 42.21,-175.47 42.13,-163.82 42.05,-151.84"/>
+<polygon fill="#57738d" stroke="#57738d" points="44.5,-152.12 42,-145.14 39.6,-152.16 44.5,-152.12"/>
+<text xml:space="preserve" text-anchor="middle" x="99.54" y="-164.67" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">事务内写记录/状态/清理输入</text>
+</g>
+<!-- PROCESSING&#45;&gt;FAILED -->
+<g id="edge8" class="edge">
+<title>PROCESSING&#45;&gt;FAILED</title>
+<path fill="none" stroke="#57738d" d="M122.88,-192.97C140.38,-184.22 157.88,-175.47 157.88,-175.47 157.88,-175.47 179.6,-161.35 199.82,-148.21"/>
+<polygon fill="#57738d" stroke="#57738d" points="201.06,-150.32 205.6,-144.45 198.39,-146.21 201.06,-150.32"/>
+<text xml:space="preserve" text-anchor="middle" x="194.76" y="-164.67" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">达到3次</text>
+</g>
+<!-- END -->
+<g id="node7" class="node">
+<title>END</title>
+<ellipse fill="#e5e7eb" stroke="#7298bd" stroke-width="1.2" cx="41.88" cy="-35.04" rx="35.04" ry="35.04"/>
+<text xml:space="preserve" text-anchor="middle" x="41.88" y="-30.54" font-family="Microsoft YaHei" font-size="15.00">END</text>
+</g>
+<!-- SUCCESS&#45;&gt;END -->
+<g id="edge10" class="edge">
+<title>SUCCESS&#45;&gt;END</title>
+<path fill="none" stroke="#57738d" d="M41.88,-106.68C41.88,-98.61 41.88,-88.64 41.88,-78.75"/>
+<polygon fill="#57738d" stroke="#57738d" points="44.33,-79.03 41.88,-72.03 39.43,-79.03 44.33,-79.03"/>
+</g>
+<!-- FAILED&#45;&gt;PENDING -->
+<g id="edge9" class="edge">
+<title>FAILED&#45;&gt;PENDING</title>
+<path fill="none" stroke="#57738d" d="M241.6,-143.43C250.49,-163.4 263.88,-193.47 263.88,-193.47 263.88,-193.47 300.88,-333.87 300.88,-333.87 300.88,-333.87 300.88,-348.27 300.88,-348.27 300.88,-348.27 242.07,-361.55 196.9,-371.75"/>
+<polygon fill="#57738d" stroke="#57738d" points="196.41,-369.35 190.12,-373.28 197.48,-374.13 196.41,-369.35"/>
+<text xml:space="preserve" text-anchor="middle" x="335.52" y="-251.07" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">管理员版本校验后人工重试</text>
+</g>
+</g>
+</svg>

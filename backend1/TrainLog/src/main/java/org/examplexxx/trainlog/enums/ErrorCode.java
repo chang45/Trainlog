@@ -77,7 +77,7 @@ public enum ErrorCode {
     TITLE_TOO_LONG(400, "训练项目最多 80 个字符"),
     TRAINING_DATE_REQUIRED(400, "请选择训练日期"),
     DURATION_TOO_SHORT(400, "训练时长至少 1 分钟"),
-    DURATION_TOO_LONG(400, "训练时长不能超过 600 分钟"),
+    DURATION_TOO_LONG(400, "训练时长不能超过 1440 分钟"),
     INTENSITY_RANGE(400, "主观强度需在 1-10 之间"),
     CALORIES_NEGATIVE(400, "消耗热量不能为负数"),
     NOTES_TOO_LONG(400, "备注最多 500 个字符"),

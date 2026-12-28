@@ -166,7 +166,7 @@ function mergeMessages(items) {
     const peer = Number(item.fromUserId) === Number(myId.value) ? item.toUserId : item.fromUserId
     if (Number(peer) !== friendId.value) continue
     byId.set(String(item.id), { ...byId.get(String(item.id)), ...item })
-    if (pending?.clientMessageId === item.clientMessageId && Number(item.fromUserId) === Number(myId.value)) {
+    if (pending && pending.clientMessageId === item.clientMessageId && Number(item.fromUserId) === Number(myId.value)) {
       confirmPending(pending)
     }
   }
@@ -218,7 +218,7 @@ function scheduleSync() {
 }
 
 function confirmPending(item) {
-  if (pending !== item) return
+  if (!item || pending !== item) return
   if (ackTimer) clearTimeout(ackTimer)
   ackTimer = null
   pending = null
@@ -227,7 +227,7 @@ function confirmPending(item) {
 }
 
 function failPending(item, message, definitive) {
-  if (pending !== item) return
+  if (!item || pending !== item) return
   if (ackTimer) clearTimeout(ackTimer)
   ackTimer = null
   sending.value = false
@@ -457,7 +457,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 480px;
+  min-height: 0;
   border-radius: 20px;
   border: 1px solid var(--border);
   background: var(--surface);

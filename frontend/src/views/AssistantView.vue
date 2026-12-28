@@ -4,16 +4,23 @@ import { fetchAssistantOverview } from '../api/assistant'
 import { getUser } from '../api/http'
 import { useAssistant } from '../stores/assistant'
 import { showToast } from '../utils/toast'
+import { useRoute, useRouter } from 'vue-router'
+import { fetchWeeklySummary } from '../api/workouts'
 
 const me = getUser()
+const route = useRoute()
+const router = useRouter()
+const weeklyLoading = ref(false)
 
 // 对话状态放在全局 store：切到别的模块时请求继续跑，回来还能看到进度和结果
 const {
   messages,
   visibleMessages,
   sending,
+  selectedSending, stopping, pendingId, conversations, selectedId, activeConversationId,
   pendingStartedAt,
   loadHistory,
+  selectConversation, newConversation, removeConversation, retry, stop,
   send: sendToAssistant,
   clear: clearMessages
 } = useAssistant()
@@ -23,6 +30,10 @@ const listRef = ref(null)
 const overview = ref(null)
 const loading = ref(true)
 const now = ref(Date.now())
+const threadBusy = ref(false)
+const currentThread = computed(() => conversations.value.find(c => String(c.id) === String(selectedId.value)))
+const lastReply = computed(() => visibleMessages.value.at(-1)?.role === 'ASSISTANT' ? visibleMessages.value.at(-1) : null)
+const isPendingThread = c => sending.value && String(c.id) === String(activeConversationId.value)
 
 let tickTimer = null
 
@@ -41,7 +52,7 @@ const myInitial = computed(() => {
 
 /** 已等待秒数：用全局的 pendingStartedAt 计算，卸载再挂载也不会丢 */
 const elapsed = computed(() => {
-  if (!sending.value || !pendingStartedAt.value) return 0
+  if (!selectedSending.value || !pendingStartedAt.value) return 0
   return Math.max(0, Math.floor((now.value - pendingStartedAt.value) / 1000))
 })
 const hasStreamingContent = computed(() => messages.value.some(message => message.status === 'PENDING' && message.content))
@@ -92,6 +103,16 @@ async function send(question) {
   }
 }
 
+async function sendWeeklyReport() {
+  if (weeklyLoading.value || sending.value) return
+  weeklyLoading.value = true
+  try {
+    const summary = await fetchWeeklySummary()
+    await send(summary)
+  } catch(e) { showToast(e.message || '周报生成失败','error') }
+  finally { weeklyLoading.value=false }
+}
+
 // 增量更新时跟随底部，用户向上阅读历史内容时不强制抢占滚动位置。
 watch(() => [visibleMessages.value.length, visibleMessages.value.at(-1)?.content, sending.value], () => {
   const list = listRef.value
@@ -100,13 +121,42 @@ watch(() => [visibleMessages.value.length, visibleMessages.value.at(-1)?.content
 watch(sending, value => value ? startTick() : stopTick())
 
 async function onClear() {
-  if (!window.confirm('确定清空全部对话吗？')) return
+  if (!window.confirm('确定清空当前会话吗？其他会话不受影响。')) return
   try {
     await clearMessages()
     showToast('已清空对话')
   } catch (e) {
     showToast(e.message || '清空失败', 'error')
   }
+}
+
+async function switchThread(id) {
+  if (threadBusy.value || String(id) === String(selectedId.value)) return
+  threadBusy.value = true; loading.value = true; input.value = ''
+  try { await selectConversation(id); await router.replace({path:'/assistant',query:{conversation:id}}); await scrollToBottom() }
+  catch(e) { showToast(e.message || '加载会话失败','error') }
+  finally { threadBusy.value=false; loading.value=false }
+}
+async function addThread() {
+  if (threadBusy.value) return
+  threadBusy.value=true; loading.value=true; input.value=''
+  try { await newConversation(); await router.replace({path:'/assistant',query:{conversation:selectedId.value}}); await scrollToBottom() }
+  catch(e) { showToast(e.message || '创建会话失败','error') }
+  finally { threadBusy.value=false; loading.value=false }
+}
+async function deleteThread() {
+  if (!selectedId.value || selectedSending.value || !window.confirm('确定删除当前会话？历史消息将被删除。')) return
+  threadBusy.value=true; loading.value=true
+  try { await removeConversation(selectedId.value); await router.replace({path:'/assistant',query:{conversation:selectedId.value}}) }
+  catch(e) { showToast(e.message || '删除会话失败','error') }
+  finally { threadBusy.value=false; loading.value=false }
+}
+async function onRetry() {
+  if (!lastReply.value || sending.value) return
+  try { await retry(lastReply.value.id) } catch(e) { showToast(e.message || '重新生成失败','error') }
+}
+async function onStop() {
+  try { await stop() } catch(e) { showToast(e.message || '停止失败','error') }
 }
 
 async function copyText(text) {
@@ -144,7 +194,9 @@ function renderMarkdown(text) {
 onMounted(async () => {
   loading.value = true
   try {
-    await Promise.all([loadOverview(), loadHistory()])
+    await Promise.all([loadOverview(), loadHistory(100, route.query.conversation)])
+  } catch(e) {
+    showToast(e.message || '加载对话失败','error')
   } finally {
     loading.value = false
   }
@@ -153,7 +205,12 @@ onMounted(async () => {
     startTick()
   }
   await scrollToBottom()
+  if(route.query.weekly === '1') {
+    await router.replace({path:'/assistant',query:route.query.conversation ? {conversation:route.query.conversation} : {}})
+    if(!sending.value) void sendWeeklyReport()
+  }
 })
+watch(() => route.query.conversation, id => { if (id && String(id) !== String(selectedId.value)) void switchThread(id) })
 
 onBeforeUnmount(() => {
   stopTick()
@@ -161,17 +218,29 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div class="assistant-workspace">
+    <aside class="conversation-panel">
+      <div class="conversation-head"><h2>我的对话</h2><button class="btn btn-sm" type="button" :disabled="threadBusy" @click="addThread">＋ 新对话</button></div>
+      <div class="conversation-list">
+        <button v-for="c in conversations" :key="c.id" class="conversation-item" :class="{'active':String(c.id)===String(selectedId)}" :disabled="threadBusy" @click="switchThread(c.id)">
+          <strong>{{ c.title }}</strong><small v-if="isPendingThread(c)">正在生成…</small><small v-else>{{ String(c.updatedAt || '').replace('T',' ').slice(0,16) }}</small>
+        </button>
+      </div>
+    </aside>
   <section class="assistant">
     <header class="assistant-head">
       <div class="title">
         <span class="bot-avatar">练</span>
         <div class="title-text">
-          <b>小练</b>
+          <b>{{ currentThread?.title || '小练' }}</b>
           <span>健身 AI 助手 · 结合你的训练和饮食数据</span>
         </div>
       </div>
-      <button class="clear-btn" type="button" :disabled="sending || loading" @click="onClear">清空</button>
+      <button class="clear-btn" type="button" :disabled="selectedSending || loading || !selectedId" @click="onClear">清空</button>
+      <button class="clear-btn" type="button" :disabled="selectedSending || loading || !selectedId" @click="deleteThread">删除</button>
+      <button class="clear-btn" type="button" :disabled="sending || loading || weeklyLoading" @click="sendWeeklyReport">{{ weeklyLoading ? '生成中…' : '本周训练报告' }}</button>
     </header>
+    <div v-if="sending && !selectedSending" class="background-job"><span>其他会话正在后台生成，不影响查看历史对话。</span><button class="btn btn-ghost btn-sm" @click="switchThread(activeConversationId)">查看进度</button></div>
 
     <div ref="listRef" class="message-list">
       <p v-if="loading" class="empty">加载中…</p>
@@ -247,11 +316,13 @@ onBeforeUnmount(() => {
             </button>
             <span v-if="message.status === 'PENDING'" class="thinking-hint streaming-hint">正在输出</span>
             <span v-else-if="message.status === 'FAILED'" class="thinking-hint">回复未完整生成</span>
+            <span v-else-if="message.status === 'STOPPED'" class="thinking-hint">已停止生成</span>
+            <button v-if="String(message.id)===String(lastReply?.id) && !sending && message.status !== 'PENDING'" class="copy-btn retry-btn" type="button" @click="onRetry">重新生成</button>
           </div>
           <span v-if="isMine(message)" class="avatar me"><img v-if="me?.avatarUrl" :src="me.avatarUrl" alt="" /><template v-else>{{ myInitial }}</template></span>
         </div>
 
-        <div v-if="sending && !hasStreamingContent" class="message-row">
+        <div v-if="selectedSending && !hasStreamingContent" class="message-row">
           <span class="avatar">练</span>
           <div class="bubble-wrap">
             <span class="bubble typing"><i></i><i></i><i></i></span>
@@ -271,14 +342,47 @@ onBeforeUnmount(() => {
         maxlength="2000"
         @keyup.enter="send()"
       />
-      <button class="send-btn" type="button" :disabled="loading || sending || !input.trim()" @click="send()">
+      <button v-if="selectedSending" class="send-btn stop-btn" type="button" :disabled="!pendingId || stopping" @click="onStop">{{ stopping ? '停止中…' : '停止生成' }}</button>
+      <button v-else class="send-btn" type="button" :disabled="loading || sending || !input.trim() || !selectedId" @click="send()">
         {{ sending ? '生成中…' : '发送' }}
       </button>
     </footer>
   </section>
+  </div>
 </template>
 
 <style scoped>
+.assistant-workspace {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+  height: 100%;
+}
+.conversation-panel{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface,#fff);border:1px solid var(--border);border-radius:16px;padding:14px;gap:12px}.conversation-head{display:flex;align-items:center;justify-content:space-between;gap:6px}.conversation-head h2{font-size:16px;margin:0}.conversation-list{display:grid;gap:7px;overflow:auto;align-content:start}.conversation-item{display:grid;gap:5px;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:11px;color:var(--text-1);cursor:pointer}.conversation-item strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.conversation-item small{font-size:11px;color:var(--text-2)}.conversation-item.active{background:var(--action-soft,#eaf5ed);border-color:var(--border)}.conversation-item:hover{background:var(--surface-subtle,#f4f6f4)}.background-job{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--action-soft,#eaf5ed);padding:7px 14px;font-size:12px;color:var(--text-2)}.retry-btn{margin-left:8px}.stop-btn{background:#b54736!important;white-space:nowrap}.assistant-head .title{flex:1;min-width:0}.title-text{min-width:0}.title-text b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.assistant-head{flex-wrap:wrap}
+@media (max-width: 760px) {
+  .assistant-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 9px;
+  }
+  .conversation-panel { padding: 10px; gap: 7px; }
+  .conversation-list { display: flex; overflow: auto; scrollbar-width: thin; }
+  .conversation-item { min-width: 115px; max-width: 170px; padding: 7px 10px; }
+  .conversation-item small { display: none; }
+  .assistant-workspace .assistant-head { gap: 7px; padding: 8px 10px; }
+  .assistant-head .title { flex-basis: 100%; }
+  .assistant-head .title-text span { display: none; }
+  .assistant-head .clear-btn { flex: auto; padding-inline: 6px; }
+}
+@media (max-width: 760px) and (max-height: 575px) {
+  .assistant-workspace:focus-within:has(.assistant :is(textarea,input):focus) { grid-template-rows: minmax(0, 1fr); }
+  .assistant-workspace:has(.assistant :is(textarea,input):focus) .conversation-panel { display: none; }
+  .conversation-panel { display: grid; grid-template-columns: auto minmax(0,1fr); padding: 5px; }
+  .conversation-head h2 { display: none; }
+  .assistant-head .title { display: none; }
+}
 .streaming-hint { display: inline-flex; align-items: center; gap: 6px; }
 .bubble.streaming::after { content: ''; display: inline-block; width: 2px; height: 1em; margin-left: 3px; vertical-align: -0.12em; border-radius: 1px; background: currentColor; animation: stream-blink .85s steps(2, start) infinite; }
 @keyframes stream-blink { to { opacity: 0; } }
@@ -287,7 +391,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 480px;
+  min-height: 0;
   border-radius: 16px;
   border: 1px solid var(--border);
   background: #fff;

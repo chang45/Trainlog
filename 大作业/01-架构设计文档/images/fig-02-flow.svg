@@ -1,0 +1,130 @@
+<svg width="488pt" height="357pt"
+ viewBox="0.00 0.00 488.00 357.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 338.68)">
+<title>G</title>
+<!-- REQ -->
+<g id="node1" class="node">
+<title>REQ</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M133.44,-320.68C133.44,-320.68 12,-320.68 12,-320.68 6,-320.68 0,-314.68 0,-308.68 0,-308.68 0,-296.68 0,-296.68 0,-290.68 6,-284.68 12,-284.68 12,-284.68 133.44,-284.68 133.44,-284.68 139.44,-284.68 145.44,-290.68 145.44,-296.68 145.44,-296.68 145.44,-308.68 145.44,-308.68 145.44,-314.68 139.44,-320.68 133.44,-320.68"/>
+<text xml:space="preserve" text-anchor="middle" x="72.72" y="-298.18" font-family="Microsoft YaHei" font-size="15.00">需求与非功能约束</text>
+</g>
+<!-- LOG -->
+<g id="node2" class="node">
+<title>LOG</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M253.64,-234.28C253.64,-234.28 153.8,-234.28 153.8,-234.28 147.8,-234.28 141.8,-228.28 141.8,-222.28 141.8,-222.28 141.8,-197.32 141.8,-197.32 141.8,-191.32 147.8,-185.32 153.8,-185.32 153.8,-185.32 253.64,-185.32 253.64,-185.32 259.64,-185.32 265.64,-191.32 265.64,-197.32 265.64,-197.32 265.64,-222.28 265.64,-222.28 265.64,-228.28 259.64,-234.28 253.64,-234.28"/>
+<text xml:space="preserve" text-anchor="middle" x="203.72" y="-214.3" font-family="Microsoft YaHei" font-size="15.00">逻辑视图</text>
+<text xml:space="preserve" text-anchor="middle" x="203.72" y="-196.3" font-family="Microsoft YaHei" font-size="15.00">功能分块/协作</text>
+</g>
+<!-- REQ&#45;&gt;LOG -->
+<g id="edge1" class="edge">
+<title>REQ&#45;&gt;LOG</title>
+<path fill="none" stroke="#57738d" d="M97.98,-284.16C116.15,-271.55 141.06,-254.27 162.14,-239.64"/>
+<polygon fill="#57738d" stroke="#57738d" points="163.53,-241.66 167.89,-235.66 160.74,-237.64 163.53,-241.66"/>
+</g>
+<!-- DATA -->
+<g id="node3" class="node">
+<title>DATA</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M272.16,-134.92C272.16,-134.92 149.28,-134.92 149.28,-134.92 143.28,-134.92 137.28,-128.92 137.28,-122.92 137.28,-122.92 137.28,-97.96 137.28,-97.96 137.28,-91.96 143.28,-85.96 149.28,-85.96 149.28,-85.96 272.16,-85.96 272.16,-85.96 278.16,-85.96 284.16,-91.96 284.16,-97.96 284.16,-97.96 284.16,-122.92 284.16,-122.92 284.16,-128.92 278.16,-134.92 272.16,-134.92"/>
+<text xml:space="preserve" text-anchor="middle" x="210.72" y="-114.94" font-family="Microsoft YaHei" font-size="15.00">数据视图</text>
+<text xml:space="preserve" text-anchor="middle" x="210.72" y="-96.94" font-family="Microsoft YaHei" font-size="15.00">实体/存储/一致性</text>
+</g>
+<!-- LOG&#45;&gt;DATA -->
+<g id="edge2" class="edge">
+<title>LOG&#45;&gt;DATA</title>
+<path fill="none" stroke="#57738d" d="M205.45,-184.73C206.34,-172.35 207.44,-157.09 208.4,-143.71"/>
+<polygon fill="#57738d" stroke="#57738d" points="210.84,-143.9 208.9,-136.74 205.96,-143.55 210.84,-143.9"/>
+</g>
+<!-- DEV -->
+<g id="node4" class="node">
+<title>DEV</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M103.08,-134.92C103.08,-134.92 18.36,-134.92 18.36,-134.92 12.36,-134.92 6.36,-128.92 6.36,-122.92 6.36,-122.92 6.36,-97.96 6.36,-97.96 6.36,-91.96 12.36,-85.96 18.36,-85.96 18.36,-85.96 103.08,-85.96 103.08,-85.96 109.08,-85.96 115.08,-91.96 115.08,-97.96 115.08,-97.96 115.08,-122.92 115.08,-122.92 115.08,-128.92 109.08,-134.92 103.08,-134.92"/>
+<text xml:space="preserve" text-anchor="middle" x="60.72" y="-114.94" font-family="Microsoft YaHei" font-size="15.00">开发视图</text>
+<text xml:space="preserve" text-anchor="middle" x="60.72" y="-96.94" font-family="Microsoft YaHei" font-size="15.00">包结构/构建</text>
+</g>
+<!-- LOG&#45;&gt;DEV -->
+<g id="edge3" class="edge">
+<title>LOG&#45;&gt;DEV</title>
+<path fill="none" stroke="#57738d" d="M168.37,-184.73C148.46,-171.17 123.47,-154.16 102.58,-139.94"/>
+<polygon fill="#57738d" stroke="#57738d" points="104.08,-138 96.91,-136.08 101.32,-142.05 104.08,-138"/>
+</g>
+<!-- RUN -->
+<g id="node5" class="node">
+<title>RUN</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M425.6,-134.92C425.6,-134.92 317.84,-134.92 317.84,-134.92 311.84,-134.92 305.84,-128.92 305.84,-122.92 305.84,-122.92 305.84,-97.96 305.84,-97.96 305.84,-91.96 311.84,-85.96 317.84,-85.96 317.84,-85.96 425.6,-85.96 425.6,-85.96 431.6,-85.96 437.6,-91.96 437.6,-97.96 437.6,-97.96 437.6,-122.92 437.6,-122.92 437.6,-128.92 431.6,-134.92 425.6,-134.92"/>
+<text xml:space="preserve" text-anchor="middle" x="371.72" y="-114.94" font-family="Microsoft YaHei" font-size="15.00">运行视图</text>
+<text xml:space="preserve" text-anchor="middle" x="371.72" y="-96.94" font-family="Microsoft YaHei" font-size="15.00">进程/并发/异步</text>
+</g>
+<!-- LOG&#45;&gt;RUN -->
+<g id="edge4" class="edge">
+<title>LOG&#45;&gt;RUN</title>
+<path fill="none" stroke="#57738d" d="M245.25,-184.73C268.86,-171.05 298.55,-153.84 323.23,-139.54"/>
+<polygon fill="#57738d" stroke="#57738d" points="324.24,-141.79 329.07,-136.16 321.78,-137.55 324.24,-141.79"/>
+</g>
+<!-- PHY -->
+<g id="node6" class="node">
+<title>PHY</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M372.16,-48.96C372.16,-48.96 249.28,-48.96 249.28,-48.96 243.28,-48.96 237.28,-42.96 237.28,-36.96 237.28,-36.96 237.28,-12 237.28,-12 237.28,-6 243.28,0 249.28,0 249.28,0 372.16,0 372.16,0 378.16,0 384.16,-6 384.16,-12 384.16,-12 384.16,-36.96 384.16,-36.96 384.16,-42.96 378.16,-48.96 372.16,-48.96"/>
+<text xml:space="preserve" text-anchor="middle" x="310.72" y="-28.98" font-family="Microsoft YaHei" font-size="15.00">物理视图</text>
+<text xml:space="preserve" text-anchor="middle" x="310.72" y="-10.98" font-family="Microsoft YaHei" font-size="15.00">部署/网络/中间件</text>
+</g>
+<!-- DATA&#45;&gt;PHY -->
+<g id="edge7" class="edge">
+<title>DATA&#45;&gt;PHY</title>
+<path fill="none" stroke="#57738d" d="M239.38,-85.38C250.67,-75.89 263.76,-64.91 275.62,-54.95"/>
+<polygon fill="#57738d" stroke="#57738d" points="277.12,-56.89 280.9,-50.52 273.96,-53.14 277.12,-56.89"/>
+</g>
+<!-- DEV&#45;&gt;PHY -->
+<g id="edge5" class="edge">
+<title>DEV&#45;&gt;PHY</title>
+<path fill="none" stroke="#57738d" d="M115.52,-89.94C122.2,-87.57 126.72,-85.96 126.72,-85.96 126.72,-85.96 180.27,-68.36 229.6,-52.14"/>
+<polygon fill="#57738d" stroke="#57738d" points="230.15,-54.54 236.03,-50.03 228.62,-49.89 230.15,-54.54"/>
+</g>
+<!-- RUN&#45;&gt;PHY -->
+<g id="edge6" class="edge">
+<title>RUN&#45;&gt;PHY</title>
+<path fill="none" stroke="#57738d" d="M354.4,-85.61C347.77,-76.48 340.11,-65.93 333.07,-56.24"/>
+<polygon fill="#57738d" stroke="#57738d" points="335.07,-54.82 328.97,-50.6 331.1,-57.7 335.07,-54.82"/>
+</g>
+<!-- ADR -->
+<g id="node7" class="node">
+<title>ADR</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M357.12,-320.68C357.12,-320.68 262.32,-320.68 262.32,-320.68 256.32,-320.68 250.32,-314.68 250.32,-308.68 250.32,-308.68 250.32,-296.68 250.32,-296.68 250.32,-290.68 256.32,-284.68 262.32,-284.68 262.32,-284.68 357.12,-284.68 357.12,-284.68 363.12,-284.68 369.12,-290.68 369.12,-296.68 369.12,-296.68 369.12,-308.68 369.12,-308.68 369.12,-314.68 363.12,-320.68 357.12,-320.68"/>
+<text xml:space="preserve" text-anchor="middle" x="309.72" y="-298.18" font-family="Microsoft YaHei" font-size="15.00">ADR 决策记录</text>
+</g>
+<!-- ADR&#45;&gt;LOG -->
+<g id="edge8" class="edge">
+<title>ADR&#45;&gt;LOG</title>
+<path fill="none" stroke="#57738d" stroke-dasharray="5,2" d="M289.28,-284.16C274.71,-271.66 254.77,-254.57 237.81,-240.03"/>
+<polygon fill="#57738d" stroke="#57738d" points="239.77,-238.48 232.86,-235.78 236.58,-242.2 239.77,-238.48"/>
+<text xml:space="preserve" text-anchor="middle" x="275.21" y="-255.88" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">约束</text>
+</g>
+<!-- ADR&#45;&gt;DATA -->
+<g id="edge9" class="edge">
+<title>ADR&#45;&gt;DATA</title>
+<path fill="none" stroke="#57738d" stroke-dasharray="5,2" d="M304.78,-284.26C295.57,-251.8 276.72,-185.32 276.72,-185.32 276.72,-185.32 255.81,-161.91 237.53,-141.45"/>
+<polygon fill="#57738d" stroke="#57738d" points="239.47,-139.94 232.97,-136.35 235.81,-143.2 239.47,-139.94"/>
+<text xml:space="preserve" text-anchor="middle" x="299.48" y="-206.2" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">约束</text>
+</g>
+<!-- ADR&#45;&gt;DEV -->
+<g id="edge10" class="edge">
+<title>ADR&#45;&gt;DEV</title>
+<path fill="none" stroke="#57738d" stroke-dasharray="5,2" d="M258.47,-284.15C200.1,-264.18 112.72,-234.28 112.72,-234.28 112.72,-234.28 89.43,-179.27 74.03,-142.87"/>
+<polygon fill="#57738d" stroke="#57738d" points="76.44,-142.3 71.46,-136.81 71.93,-144.21 76.44,-142.3"/>
+<text xml:space="preserve" text-anchor="middle" x="121.72" y="-206.2" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">约束</text>
+</g>
+<!-- ADR&#45;&gt;RUN -->
+<g id="edge11" class="edge">
+<title>ADR&#45;&gt;RUN</title>
+<path fill="none" stroke="#57738d" stroke-dasharray="5,2" d="M318.22,-284.18C322.47,-275.43 326.72,-266.68 326.72,-266.68 326.72,-266.68 349.27,-188.89 362.44,-143.44"/>
+<polygon fill="#57738d" stroke="#57738d" points="364.77,-144.22 364.37,-136.81 360.06,-142.85 364.77,-144.22"/>
+<text xml:space="preserve" text-anchor="middle" x="358.97" y="-206.2" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">约束</text>
+</g>
+<!-- ADR&#45;&gt;PHY -->
+<g id="edge12" class="edge">
+<title>ADR&#45;&gt;PHY</title>
+<path fill="none" stroke="#57738d" stroke-dasharray="5,2" d="M327.72,-284.18C336.72,-275.43 345.72,-266.68 345.72,-266.68 345.72,-266.68 372.72,-234.28 372.72,-234.28 372.72,-234.28 448.72,-134.92 448.72,-134.92 448.72,-134.92 448.72,-85.96 448.72,-85.96 448.72,-85.96 409.87,-68.93 373.39,-52.95"/>
+<polygon fill="#57738d" stroke="#57738d" points="374.44,-50.73 367.04,-50.16 372.47,-55.22 374.44,-50.73"/>
+<text xml:space="preserve" text-anchor="middle" x="443.46" y="-156.52" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">约束</text>
+</g>
+</g>
+</svg>

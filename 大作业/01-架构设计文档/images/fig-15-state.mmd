@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> PENDING : 提交事务保存任务与输入
+    PENDING --> QUEUED : 条件预留本轮 deliveryId
+    QUEUED --> PROCESSING : 消费者抢占有效租约
+    PROCESSING --> SUCCESS : 事务内写记录/状态/清理输入
+    QUEUED --> PENDING : 发送失败/超时，仍可重试
+    PROCESSING --> PENDING : 异常/超时，仍可重试
+    QUEUED --> FAILED : 达到3次
+    PROCESSING --> FAILED : 达到3次
+    FAILED --> PENDING : 管理员版本校验后人工重试
+    SUCCESS --> [*]

@@ -1,0 +1,43 @@
+sequenceDiagram
+    autonumber
+    actor A as 发送方手机 ChatView
+    participant WS as /ws/chat 端点
+    participant SVC as ChatService
+    participant DB as MySQL
+    participant EVT as ChatDeliveryService
+    participant R as Redis Pub/Sub
+    participant OTHER as 发送方其他设备
+    participant B as 接收方所有设备
+
+    A->>WS: WS 握手 /ws/chat?token=JWT
+    WS->>WS: 解析 JWT、校验账号、注册连接（每用户≤8）
+    WS-->>A: 握手成功（101）
+
+    A->>WS: CHAT 帧（toUserId、content、clientMessageId）
+    WS->>WS: 校验 token 有效期与 Redis 黑名单
+    WS->>SVC: sendFrom(fromUserId, dto)
+    SVC->>DB: 事务：用户锁 → 按 clientMessageId 查重 → 校验好友 → INSERT
+    DB-->>SVC: 返回已保存的消息 id / createdAt
+    SVC->>EVT: 事务提交后发布 ChatCommittedEvent
+    EVT->>R: PUBLISH trainlog:chat:delivery
+    SVC-->>WS: 返回已保存消息
+    WS-->>A: ACK（clientMessageId、id、mine=true）
+
+    R-->>EVT: 各实例订阅到事件
+    EVT->>OTHER: CHAT 帧（mine=true）
+    EVT->>A: CHAT 帧（mine=true）
+    EVT->>B: CHAT 帧（mine=false）
+    Note over A,B: ACK 与 CHAT 到达顺序不保证；前端按消息 id 去重合并
+
+    opt 5 秒内未收到 ACK
+        A->>SVC: HTTP POST /api/chat/send（沿用同一 clientMessageId）
+        SVC->>DB: 按 (fromUserId, clientMessageId) 查到已有消息
+        SVC-->>A: 返回已存在消息（不重复插入）
+    end
+
+    opt 断线重连 / 重新进入聊天页
+        A->>SVC: HTTP GET /api/chat/history?friendId&afterId
+        SVC->>DB: 查询缺失消息
+        SVC-->>A: 按 id 正序返回
+        A->>A: 按 id 去重合并；页面可见时调用 /api/chat/read
+    end

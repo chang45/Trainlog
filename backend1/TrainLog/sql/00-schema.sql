@@ -73,9 +73,21 @@ CREATE TABLE `diet_record` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `sys_assistant_conversation` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) NOT NULL,
+  `title` varchar(80) NOT NULL DEFAULT '新对话',
+  `legacy_user_id` bigint(20) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_assistant_legacy` (`legacy_user_id`),
+  KEY `idx_assistant_conversation_user` (`user_id`,`updated_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE `sys_assistant_message` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键',
   `user_id` bigint(20) NOT NULL COMMENT '用户ID',
+  `conversation_id` bigint(20) DEFAULT NULL COMMENT '助手会话ID',
   `role` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'USER 用户 / ASSISTANT 助手',
   `content` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '消息内容',
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DONE' COMMENT 'PENDING生成中 / DONE完成 / FAILED失败',
@@ -84,7 +96,8 @@ CREATE TABLE `sys_assistant_message` (
   `pending_user_id` bigint(20) GENERATED ALWAYS AS (CASE WHEN `status` = 'PENDING' THEN `user_id` ELSE NULL END) STORED,
   UNIQUE KEY `uk_assistant_pending_user` (`pending_user_id`),
   KEY `idx_assistant_pending_time` (`status`,`created_at`),
-  KEY `idx_assistant_user` (`user_id`,`id`)
+  KEY `idx_assistant_user` (`user_id`,`id`),
+  KEY `idx_assistant_conversation` (`conversation_id`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 健身小助手对话';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -244,6 +257,11 @@ CREATE TABLE `training_record` (
   `reps` int(11) DEFAULT NULL COMMENT '力量：每组次数',
   `weight_kg` decimal(6,2) DEFAULT NULL COMMENT '力量：重量（公斤），自重动作可为 NULL',
   `calories` int(11) DEFAULT NULL COMMENT '消耗热量（千卡）',
+    `calorie_status` varchar(16) DEFAULT NULL COMMENT '训练热量估算状态',
+    `calorie_source` varchar(16) DEFAULT NULL COMMENT '训练热量来源',
+    `calorie_job_id` char(36) DEFAULT NULL COMMENT '估算任务版本',
+    `calorie_attempts` int(11) NOT NULL DEFAULT 0 COMMENT '估算尝试次数',
+    `calorie_available_at` datetime(6) DEFAULT NULL COMMENT '可重试时间或处理租约到期时间',
   `intensity` tinyint(4) DEFAULT NULL COMMENT '主观强度 RPE 1-10',
   `notes` varchar(500) DEFAULT NULL COMMENT '备注',
   `created_at` datetime(6) NOT NULL COMMENT '创建时间',
@@ -252,6 +270,7 @@ CREATE TABLE `training_record` (
   KEY `idx_training_user_date` (`user_id`,`training_date`),
   KEY `idx_training_user_type` (`user_id`,`type`),
   KEY `idx_training_user_category` (`user_id`,`category`),
+    KEY `idx_training_calorie_due` (`calorie_status`,`calorie_available_at`,`id`),
   CONSTRAINT `fk_training_record_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='训练记录表';
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -347,3 +366,53 @@ CREATE TABLE weekly_task_completion (
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- 新增训练会话、动作关联、逐组记录与通知；不改写历史训练记录。
+CREATE TABLE IF NOT EXISTS training_session (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    client_id VARCHAR(64) NOT NULL,
+    request_hash CHAR(64) NOT NULL,
+    title VARCHAR(80) NOT NULL,
+    training_date DATE NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UNIQUE KEY uk_session_client (user_id, client_id),
+    KEY idx_session_user_date (user_id, training_date),
+    FOREIGN KEY (user_id) REFERENCES sys_user(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS training_record_detail (
+    record_id BIGINT NOT NULL PRIMARY KEY,
+    session_id BIGINT NULL,
+    exercise_id BIGINT NULL,
+    KEY idx_detail_session (session_id),
+    KEY idx_detail_exercise (exercise_id),
+    FOREIGN KEY (record_id) REFERENCES training_record(id) ON DELETE CASCADE,
+    FOREIGN KEY (session_id) REFERENCES training_session(id) ON DELETE SET NULL,
+    FOREIGN KEY (exercise_id) REFERENCES training_exercise(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS training_record_set (
+    record_id BIGINT NOT NULL,
+    set_number INT NOT NULL,
+    reps INT NOT NULL,
+    weight_kg DECIMAL(8,2) NULL,
+    rest_seconds INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (record_id, set_number),
+    FOREIGN KEY (record_id) REFERENCES training_record(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS user_notification (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    event_key VARCHAR(96) NOT NULL,
+    kind VARCHAR(24) NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    body VARCHAR(300) NOT NULL,
+    link_path VARCHAR(80) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    read_at DATETIME(6) NULL,
+    UNIQUE KEY uk_notice_event (user_id, event_key),
+    KEY idx_notice_user_time (user_id, created_at),
+    FOREIGN KEY (user_id) REFERENCES sys_user(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

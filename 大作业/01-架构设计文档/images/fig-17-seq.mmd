@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant W1 as 消费者甲
+    participant W2 as 消费者乙
+    participant DB as MySQL
+    W1->>DB: claim(taskId, deliveryId, QUEUED)
+    DB-->>W1: affected=1
+    W2->>DB: claim(相同投递)
+    DB-->>W2: affected=0
+    W2-->>W2: 返回，禁止再次识别

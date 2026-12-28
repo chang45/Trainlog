@@ -1,0 +1,20 @@
+import { http } from './http'
+
+const data = response => response.data
+export const fetchInvitations = () => http.get('/coach/invitations').then(data)
+export const inviteStudent = username => http.post('/coach/invitations', { username }).then(data)
+export const acceptInvitation = id => http.post(`/coach/invitations/${id}/accept`).then(data)
+export const rejectInvitation = id => http.post(`/coach/invitations/${id}/reject`).then(data)
+export const fetchCoachRelation = () => http.get('/coach/relation').then(data)
+export const endCoachRelation = id => http.delete(`/coach/relations/${id}`).then(data)
+export const updateCoachPermissions = (id, permissions) => http.put(`/coach/relations/${id}/permissions`, permissions).then(data)
+export const fetchCoachStudents = filter => http.get('/coach/students', { params: { filter: filter || undefined } }).then(data)
+export const createCoachProgram = (studentId, body) => http.post(`/coach/students/${studentId}/programs`, body).then(data)
+export const updateCoachProgram = (studentId, programId, body) => http.put(`/coach/students/${studentId}/programs/${programId}`, body).then(data)
+export const fetchStudentPrograms = studentId => http.get(`/coach/students/${studentId}/programs`).then(data)
+export const fetchStudentWeek = (studentId, weekStart) => http.get(`/coach/students/${studentId}/weeks/${weekStart}`).then(data)
+export const createCoachTask = (studentId, weekStart, body) => http.post(`/coach/students/${studentId}/weeks/${weekStart}/tasks`, body).then(data)
+export const removeCoachTask = (studentId, taskId) => http.delete(`/coach/students/${studentId}/tasks/${taskId}`).then(data)
+export const fetchStudentRecords = (studentId, from, to) => http.get(`/coach/students/${studentId}/records`, { params: { from, to } }).then(data)
+export const fetchMyWeekTasks = weekStart => http.get(`/training/weeks/${weekStart}/tasks`).then(data)
+export const fetchMyYearTasks = year => http.get(`/training/years/${year}/tasks`).then(data)

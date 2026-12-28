@@ -124,7 +124,7 @@ onMounted(loadAll)
 
 <template>
   <section class="friends-page">
-    <header class="page-head">
+    <header class="page-head compact-head">
       <div class="page-head-text">
         <h1 class="page-title">好友</h1>
         <p class="page-sub">搜索训练伙伴，一起坚持。</p>

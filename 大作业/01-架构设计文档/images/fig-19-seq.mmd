@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant C as Consumer
+    participant S as TaskService
+    participant DB as MySQL
+    C->>S: complete(taskId, deliveryId, result)
+    S->>DB: SELECT FOR UPDATE 校验租约
+    S->>DB: INSERT diet_record 唯一任务号
+    alt 状态更新成功
+        S->>DB: UPDATE SUCCESS + DELETE 输入分片
+        S->>DB: COMMIT
+    else 事务中发生异常
+        S->>DB: ROLLBACK
+        S-->>C: 失败，按重试机制处理
+    end

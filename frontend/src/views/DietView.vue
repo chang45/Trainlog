@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   deleteDietRecord,
   fetchDietRecords,
@@ -7,6 +8,10 @@ import {
 } from '../api/diet'
 import AppDialog from '../components/AppDialog.vue'
 import AppIcon from '../components/AppIcon.vue'
+import DailyNutritionSummary from '../components/DailyNutritionSummary.vue'
+import { fetchPrograms } from '../api/plan'
+import { proteinTargetForGoal, summarizeDiet } from '../utils/nutrition'
+import { useDailyTrainingEnergy } from '../utils/useDailyTrainingEnergy'
 import { useDietRecognition } from '../stores/dietRecognition'
 import { askConfirm } from '../utils/confirm'
 import { showToast } from '../utils/toast'
@@ -24,9 +29,31 @@ function today() {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-const date = ref(today())
+const route = useRoute()
+const currentUser = inject('currentUser', null)
+const queryDate = () => typeof route.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(route.query.date) ? route.query.date : today()
+const date = ref(queryDate())
 const records = ref([])
-const loading = ref(false)
+const loading = ref(true)
+const dietFailed = ref(false)
+const targetLoading = ref(true)
+const targetFailed = ref(false)
+const activeProgram = ref(null)
+const trainingEnergy = useDailyTrainingEnergy(date)
+const proteinTarget = computed(() => proteinTargetForGoal(currentUser?.value, activeProgram.value?.goal))
+const goalLabel = computed(() => ({ BULK:'增肌', CUT:'减脂', MAINTAIN:'维持' })[activeProgram.value?.goal] || '维持')
+const energyReference = computed(() => {
+  const value = Number(currentUser?.value?.dailyCalories)
+  return Number.isFinite(value) && value > 0 ? value : null
+})
+async function loadTarget() {
+  try {
+    const programs = await fetchPrograms()
+    activeProgram.value = (Array.isArray(programs) ? programs : []).find(item => item.active) || null
+  } catch { targetFailed.value = true }
+  finally { targetLoading.value = false }
+}
+watch(() => route.query.date, () => { date.value = queryDate() })
 const { pending, completed, recognizing: busy, startRecognition, resumeRecognition } = useDietRecognition()
 const recognizing = computed(() => pending.value?.date === date.value ? pending.value.mealType : '')
 const fileInput = ref(null)
@@ -45,15 +72,7 @@ const form = reactive({
   fat: ''
 })
 
-const totals = computed(() =>
-  records.value.reduce((acc, item) => {
-    acc.calories += Number(item.calories) || 0
-    acc.protein += Number(item.protein) || 0
-    acc.carbs += Number(item.carbs) || 0
-    acc.fat += Number(item.fat) || 0
-    return acc
-  }, { calories: 0, protein: 0, carbs: 0, fat: 0 })
-)
+const totals = computed(() => summarizeDiet(records.value))
 
 const macros = computed(() => {
   const energy = {
@@ -106,11 +125,16 @@ async function load() {
   const requestId = ++loadRequestId
   const requestedDate = date.value
   loading.value = true
+  dietFailed.value = false
   try {
     const data = await fetchDietRecords(requestedDate)
     if (requestId === loadRequestId) records.value = Array.isArray(data) ? data : []
   } catch (e) {
-    if (requestId === loadRequestId) showToast(e.message, 'error')
+    if (requestId === loadRequestId) {
+      records.value = []
+      dietFailed.value = true
+      showToast(e.message, 'error')
+    }
   } finally {
     if (requestId === loadRequestId) loading.value = false
   }
@@ -183,19 +207,20 @@ async function remove(item) {
   }
 }
 
-watch(date, load)
+watch(date, value => { if (!value) date.value = today(); else void load() })
 watch(completed, result => {
   if (result?.status === 'SUCCESS' && result.date === date.value) void load()
 })
 onMounted(() => {
   void resumeRecognition()
   void load()
+  void loadTarget()
 })
 </script>
 
 <template>
   <div>
-    <header class="page-head">
+    <header class="page-head compact-head">
       <div class="page-head-text">
         <h1 class="page-title">每日饮食</h1>
         <p class="page-sub">拍照记录三餐，AI 估算热量和营养素，识别后可手动调整。</p>
@@ -211,12 +236,17 @@ onMounted(() => {
       <button class="text-button" type="button" @click="date = pending.date">查看进度</button>
     </div>
 
+    <DailyNutritionSummary :date="date" :date-label="dateLabel" :diet="totals" :diet-record-count="records.length"
+                           :diet-loading="loading" :diet-failed="dietFailed" :training="trainingEnergy.summary.value"
+                           :training-loading="trainingEnergy.loading.value" :training-failed="trainingEnergy.failed.value"
+                           :protein-target="proteinTarget" :goal-label="goalLabel" :target-loading="targetLoading"
+                           :target-failed="targetFailed" :energy-reference="energyReference" />
+
     <section class="panel macro-panel" :aria-busy="loading">
       <div class="macro-ring" :style="{ background: loading ? 'var(--g-150)' : macroRing }">
         <div class="macro-energy">
-          <span>总摄入</span>
-          <b>{{ loading ? '—' : Math.round(totals.calories) }}</b>
-          <span>千卡</span>
+          <span>三大营养素</span>
+          <b class="macro-ring-label">供能占比</b>
         </div>
       </div>
       <div class="macro-summary">
@@ -345,3 +375,7 @@ onMounted(() => {
     </AppDialog>
   </div>
 </template>
+
+<style scoped>
+.macro-ring-label{font-size:clamp(14px,1.5vw,20px)!important;letter-spacing:0}
+</style>

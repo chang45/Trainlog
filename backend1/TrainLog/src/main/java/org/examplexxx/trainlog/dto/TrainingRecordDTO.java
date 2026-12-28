@@ -5,6 +5,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 新增 / 修改训练记录的入参。
@@ -12,8 +13,10 @@ import java.time.LocalDate;
  */
 @Data
 public class TrainingRecordDTO {
+    private Long exerciseId;
+    private List<TrainingSetDTO> setDetails;
     /** 可选：本次训练完成的唯一周任务；省略或传 null 时自动匹配任务。 */
-    @Schema(description = "本次完成的周任务编号，可选；不传时自动匹配")
+    @Schema(description = "本次完成的周任务编号，可选；不传时自动匹配，同日同种训练最多计一次")
     private Long taskId;
 
     /** 训练项目，例如：卧推、5 公里慢跑 */

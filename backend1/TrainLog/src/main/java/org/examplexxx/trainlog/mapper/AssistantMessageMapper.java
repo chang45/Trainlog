@@ -2,6 +2,7 @@ package org.examplexxx.trainlog.mapper;
 
 import org.apache.ibatis.annotations.Param;
 import org.examplexxx.trainlog.entity.AssistantMessage;
+import org.examplexxx.trainlog.vo.AssistantConversationVO;
 
 import java.util.List;
 
@@ -29,4 +30,15 @@ public interface AssistantMessageMapper {
     int expirePending(@Param("seconds") int seconds, @Param("content") String content);
 
     int deleteByUser(@Param("userId") Long userId);
+    int insertConversation(@Param("userId") Long userId, @Param("conversation") AssistantConversationVO conversation);
+    List<AssistantConversationVO> conversations(@Param("userId") Long userId);
+    AssistantConversationVO conversation(@Param("userId") Long userId, @Param("id") Long id);
+    int touchConversation(@Param("userId") Long userId, @Param("id") Long id, @Param("title") String title);
+    List<AssistantMessage> conversationHistory(@Param("userId") Long userId, @Param("conversationId") Long conversationId, @Param("limit") int limit);
+    List<AssistantMessage> conversationContext(@Param("userId") Long userId, @Param("conversationId") Long conversationId, @Param("beforeId") Long beforeId, @Param("limit") int limit);
+    AssistantMessage previousQuestion(@Param("userId") Long userId, @Param("conversationId") Long conversationId, @Param("beforeId") Long beforeId);
+    int stop(@Param("userId") Long userId, @Param("id") Long id);
+    int supersede(@Param("userId") Long userId, @Param("id") Long id);
+    int deleteConversationMessages(@Param("userId") Long userId, @Param("conversationId") Long conversationId);
+    int deleteConversation(@Param("userId") Long userId, @Param("id") Long id);
 }

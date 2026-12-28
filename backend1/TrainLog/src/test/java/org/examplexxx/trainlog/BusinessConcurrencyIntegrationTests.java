@@ -277,7 +277,7 @@ class BusinessConcurrencyIntegrationTests {
     private AssistantServiceImpl assistant(Executor executor) {
         return new AssistantServiceImpl(null, new ArkProperties(), messages, users,
                 sql.getMapper(UserNutritionTargetMapper.class), sql.getMapper(TrainingRecordMapper.class),
-                sql.getMapper(DietRecordMapper.class), executor, Runnable::run, tm);
+                sql.getMapper(DietRecordMapper.class), sql.getMapper(WorkoutMapper.class), executor, Runnable::run, tm);
     }
 
     @Test
@@ -285,7 +285,7 @@ class BusinessConcurrencyIntegrationTests {
         var student = user("USER");
         var queue = new ConcurrentLinkedQueue<Runnable>();
         var assistant = assistant(queue::add);
-        var result = race(as(student, () -> assistant.chatAsync("问题一")), as(student, () -> assistant.chatAsync("问题二")));
+        var result = race(as(student, () -> assistant.chatAsync("问题一", null)), as(student, () -> assistant.chatAsync("问题二", null)));
         assertEquals(1, success(result));
         assertEquals(1, queue.size());
         assertEquals(1, messages.countPending(student.getId()));
@@ -295,9 +295,63 @@ class BusinessConcurrencyIntegrationTests {
         assertEquals(0, messages.updateContent(id, "迟到结果", "DONE"));
         assertEquals("FAILED", messages.findById(id).getStatus());
         var rejecting = assistant(command -> { throw new RejectedExecutionException("测试拒绝"); });
-        var rejected = (AssistantChatResultVO) as(student, () -> rejecting.chatAsync("重试")).call();
+        var rejected = (AssistantChatResultVO) as(student, () -> rejecting.chatAsync("重试", null)).call();
         assertEquals("FAILED", messages.findById(rejected.getMessageId()).getStatus());
         assertEquals(0, messages.countPending(student.getId()));
+    }
+
+    @Test
+    void assistantConversationIsolationStopAndRetry() throws Exception {
+        var owner = user("USER");
+        var outsider = user("USER");
+        var queue = new ConcurrentLinkedQueue<Runnable>();
+        var assistant = assistant(queue::add);
+        var first = (AssistantChatResultVO) as(owner, () -> assistant.chatAsync("first question", null)).call();
+        Long firstThread = messages.findById(first.getMessageId()).getConversationId();
+        assertNotNull(firstThread);
+        assertThrows(BizException.class, () -> as(outsider, () -> assistant.history(100, firstThread)).call());
+        assertThrows(BizException.class, () -> as(outsider, () -> assistant.stop(first.getMessageId())).call());
+        as(owner, () -> assistant.stop(first.getMessageId())).call();
+        assertEquals("STOPPED", messages.findById(first.getMessageId()).getStatus());
+        assertEquals(0, messages.updateContent(first.getMessageId(), "late", "DONE"));
+        var second = (org.examplexxx.trainlog.vo.AssistantConversationVO) as(owner, assistant::createConversation).call();
+        var next = (AssistantChatResultVO) as(owner, () -> assistant.chatAsync("other question", second.getId())).call();
+        assertEquals(2, ((List<?>) as(owner, () -> assistant.history(100, firstThread)).call()).size());
+        assertEquals(2, ((List<?>) as(owner, () -> assistant.history(100, second.getId())).call()).size());
+        as(owner, () -> assistant.stop(next.getMessageId())).call();
+        var retry = (AssistantChatResultVO) as(owner, () -> assistant.retry(first.getMessageId())).call();
+        assertNotEquals(first.getMessageId(), retry.getMessageId());
+        assertEquals("SUPERSEDED", messages.findById(first.getMessageId()).getStatus());
+        assertEquals(firstThread, messages.findById(retry.getMessageId()).getConversationId());
+        assertEquals(3, ((List<?>) as(owner, () -> assistant.history(100, firstThread)).call()).size());
+        as(owner, () -> assistant.stop(retry.getMessageId())).call();
+        assertEquals(0, messages.countPending(owner.getId()));
+    }
+
+    @Test
+    void exerciseTrendAggregatesSetsAndLegacyRecordsByDateAndOwner() {
+        var owner=user("USER"); var outsider=user("USER");
+        var records=sql.getMapper(TrainingRecordMapper.class);
+        var workouts=sql.getMapper(WorkoutMapper.class);
+        LocalDate today=LocalDate.now();
+        java.util.function.BiFunction<Long,LocalDate,TrainingRecord> add=(uid,date)->{
+            var r=new TrainingRecord(); r.setUserId(uid); r.setTitle("trend fixture"); r.setCategory("STRENGTH"); r.setType("CHEST");
+            r.setTrainingDate(date); r.setDurationMinutes(10); r.setSets(2); r.setReps(5); r.setWeightKg(java.math.BigDecimal.valueOf(40));
+            r.setCalories(0); r.setCalorieStatus("READY"); r.setCalorieAttempts(0); r.setCreatedAt(LocalDateTime.now()); r.setUpdatedAt(LocalDateTime.now());
+            records.insert(r); return r;
+        };
+        var detailed=add.apply(owner.getId(),today);
+        var first=new TrainingSetDTO(); first.setSetNumber(1); first.setReps(8); first.setWeightKg(java.math.BigDecimal.valueOf(50)); first.setRestSeconds(0);
+        var second=new TrainingSetDTO(); second.setSetNumber(2); second.setReps(6); second.setWeightKg(java.math.BigDecimal.valueOf(60)); second.setRestSeconds(0);
+        workouts.insertSets(detailed.getId(),List.of(first,second));
+        add.apply(owner.getId(),today); add.apply(owner.getId(),today.minusDays(1)); add.apply(outsider.getId(),today);
+        var trend=workouts.exerciseTrend(owner.getId(),null,"trend fixture",today.minusDays(1),today);
+        assertEquals(2,trend.size());
+        var day=trend.get(1);
+        assertEquals(2L,day.getRecordCount()); assertEquals(4L,day.getSets()); assertEquals(24L,day.getReps());
+        assertEquals(0,day.getMaxWeight().compareTo(java.math.BigDecimal.valueOf(60)));
+        assertEquals(0,day.getVolume().compareTo(java.math.BigDecimal.valueOf(1160)));
+        assertEquals(1,workouts.exerciseTrend(outsider.getId(),null,"trend fixture",today,today).size());
     }
 
     private String recognize(String requestId) {

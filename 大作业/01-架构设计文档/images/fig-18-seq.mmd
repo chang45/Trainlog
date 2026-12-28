@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant T as RecoveryTask
+    participant DB as MySQL
+    participant P as Producer
+    participant MQ as RabbitMQ
+    T->>DB: expired / dueTasks (30条)
+    DB-->>T: 超时任务
+    T->>DB: fail(预期状态及投递号)
+    DB-->>T: 退避 PENDING 或 FAILED
+    T->>P: dispatch(到期任务)
+    P->>DB: reserve 新投递号
+    P->>MQ: 发布任务标识

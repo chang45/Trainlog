@@ -38,7 +38,7 @@ onMounted(load)
 
 <template>
   <div>
-    <header class="page-head">
+    <header class="page-head compact-head">
       <div class="page-head-text">
         <h1 class="page-title">数据统计</h1>
         <p class="page-sub">对比每天的训练时长和各项目的时间分配。</p>

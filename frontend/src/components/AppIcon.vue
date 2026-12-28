@@ -12,6 +12,16 @@ const props = defineProps({
 })
 
 const ICONS = {
+  cube: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',
+  home: '<path d="M3.2 10.5a3 3 0 0 1 1.1-2.3l6-4.8a2.7 2.7 0 0 1 3.4 0l6 4.8a3 3 0 0 1 1.1 2.3V18a3 3 0 0 1-3 3H6.2a3 3 0 0 1-3-3Z"/><path d="M9.5 16.8h5"/>',
+  plan: '<rect x="3.5" y="4.5" width="17" height="16.5" rx="4"/><path d="M8 2.5v4M16 2.5v4M3.5 9.5h17m-12 5.3 2.4 2.3 4.7-4.5"/>',
+  workout: '<g transform="rotate(-36 12 12)"><rect x="4.5" y="6.5" width="3.5" height="11" rx="1.4"/><rect x="16" y="6.5" width="3.5" height="11" rx="1.4"/><path d="M2 10v4m20-4v4M8 12h8"/></g>',
+  nutrition: '<path d="M3 12.5h18a9.3 9.3 0 0 1-18 0ZM9 21h6M5 12.5A4.5 4.5 0 0 1 12 8m-1.5 4.5C11 6.4 14.4 3.4 20 3c.1 4.6-1 7.1-3.6 9.5m-2.6 0L16 9"/>',
+  bell: '<path d="M5.5 10a6.5 6.5 0 0 1 13 0c0 4.5 2 5.5 2 6.5H3.5c0-1 2-2 2-6.5ZM10 20q2 2 4 0M12 2v1"/>',
+  history: '<path d="M3 11a9 9 0 1 1 2.3 7M3 5v6h6M12 7v5l3 2"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+  rows: '<path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/>',
   grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
   calendar:
     '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3.5V7M16 3.5V7M3.5 10.5h17"/><path d="M8 14.5h2M14 14.5h2"/>',

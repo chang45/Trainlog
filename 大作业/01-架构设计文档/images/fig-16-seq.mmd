@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant M as main()
+    participant SC as Spring 容器
+    participant TC as Tomcat
+    participant MQ as RabbitMQ
+    participant WS as WebSocket
+
+    M->>SC: SpringApplication.run
+    SC->>SC: 加载配置 / 数据源 / MyBatis
+    SC->>SC: 初始化 Redis / Ark / 线程池
+    SC->>TC: 启动 Web 容器（8080）
+    SC->>MQ: 声明交换机/队列（失败仅 warn）
+    SC->>WS: 注册 /ws/chat
+    SC-->>M: Started

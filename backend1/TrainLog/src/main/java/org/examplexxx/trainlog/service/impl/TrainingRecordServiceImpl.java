@@ -1,6 +1,7 @@
 package org.examplexxx.trainlog.service.impl;
 
 import org.examplexxx.trainlog.enums.ErrorCode;
+import org.examplexxx.trainlog.constant.TrainingCalorieConstant;
 
 import org.examplexxx.trainlog.enums.TrainingType;
 import org.examplexxx.trainlog.context.BaseContext;
@@ -10,6 +11,8 @@ import org.examplexxx.trainlog.entity.TrainingRecord;
 import org.examplexxx.trainlog.exception.BizException;
 import org.examplexxx.trainlog.mapper.TrainingRecordMapper;
 import org.examplexxx.trainlog.mapper.AuthMapper;
+import org.examplexxx.trainlog.mapper.WorkoutMapper;
+import org.examplexxx.trainlog.utils.WorkoutRecordUtil;
 import org.examplexxx.trainlog.utils.UserWriteLockUtil;
 import org.examplexxx.trainlog.service.CoachService;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,21 +31,25 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class TrainingRecordServiceImpl implements TrainingRecordService {
 
-    public TrainingRecordServiceImpl(TrainingRecordMapper trainingRecordMapper, CoachService coachService, AuthMapper authMapper) {
+    public TrainingRecordServiceImpl(TrainingRecordMapper trainingRecordMapper, CoachService coachService, AuthMapper authMapper, WorkoutMapper workoutMapper) {
         this.trainingRecordMapper = trainingRecordMapper;
         this.coachService = coachService;
         this.authMapper = authMapper;
+        this.workoutMapper = workoutMapper;
     }
 
 
     private final TrainingRecordMapper trainingRecordMapper;
     private final CoachService coachService;
     private final AuthMapper authMapper;
+    private final WorkoutMapper workoutMapper;
 
     @Override
     @Transactional
@@ -50,15 +57,18 @@ public class TrainingRecordServiceImpl implements TrainingRecordService {
         Long userId =currentUserId();
         UserWriteLockUtil.lock(authMapper, userId);
         TrainingRecord record = new TrainingRecord();
+        WorkoutRecordUtil.normalizeSets(dto);
         apply(dto, record);
         record.setUserId(userId);
         record.setCreatedAt(LocalDateTime.now());
         record.setUpdatedAt(LocalDateTime.now());
         trainingRecordMapper.insert(record);
+        saveWorkoutDetail(dto, record);
         Long taskId = coachService.linkRecord(record.getId(), userId, dto.getTaskId(), record.getTrainingDate(),
                 record.getCategory(), record.getType());
         TrainingRecordVO vo = TrainingRecordVO.from(record);
         vo.setTaskId(taskId);
+        WorkoutRecordUtil.enrich(workoutMapper, List.of(vo));
         return vo;
     }
 
@@ -76,6 +86,7 @@ public class TrainingRecordServiceImpl implements TrainingRecordService {
                 items.add(TrainingRecordVO.from(record));
             }
         }
+        WorkoutRecordUtil.enrich(workoutMapper, items);
         return PageResult.of(items, total, q.getSize());
     }
 
@@ -91,14 +102,51 @@ public class TrainingRecordServiceImpl implements TrainingRecordService {
         if (record == null) {
             throw new BizException(ErrorCode.RECORD_NOT_FOUND);
         }
+        LocalDate previousDate = record.getTrainingDate();
+        String previousType = record.getType();
+        // 旧客户端未提交逐组字段时保留已存在的明细，除非改为有氧训练。
+        if (dto != null && dto.getSetDetails() == null && TrainingType.find(dto.getType())
+                .map(t -> "STRENGTH".equals(t.getCategory())).orElse(false)) {
+            dto.setSetDetails(workoutMapper.sets(List.of(id)));
+        }
+        WorkoutRecordUtil.normalizeSets(dto);
         apply(dto, record);
+        if (!Objects.equals(previousDate, record.getTrainingDate()) || !Objects.equals(previousType, record.getType())) {
+            coachService.releaseRecord(id, userId, previousDate, previousType);
+        }
         record.setUpdatedAt(LocalDateTime.now());
         trainingRecordMapper.update(record);
+        if (!Objects.equals(previousDate, record.getTrainingDate())) {
+            workoutMapper.assignSession(id, null);
+        }
+        saveWorkoutDetail(dto, record);
         Long taskId = coachService.reconcileRecord(id, userId, dto.getTaskId(), record.getTrainingDate(),
                 record.getCategory(), record.getType());
         TrainingRecordVO vo = TrainingRecordVO.from(record);
         vo.setTaskId(taskId);
+        WorkoutRecordUtil.enrich(workoutMapper, List.of(vo));
         return vo;
+    }
+
+    private void saveWorkoutDetail(TrainingRecordDTO dto, TrainingRecord record) {
+        if (dto.getExerciseId() != null) {
+            String category = workoutMapper.exerciseCategory(dto.getExerciseId());
+            if (category == null || !category.equals(record.getCategory()))
+                throw new BizException(ErrorCode.FIELD_INVALID, "动作库项目");
+            workoutMapper.setExercise(record.getId(), dto.getExerciseId());
+        } else {
+            // 清除失效或与新分类不兼容的动作引用，保留会话关联。
+            var details = workoutMapper.details(List.of(record.getId()));
+            if (!details.isEmpty() && details.get(0).getExerciseId() != null
+                    && !Objects.equals(workoutMapper.exerciseCategory(details.get(0).getExerciseId()), record.getCategory())) {
+                workoutMapper.setExercise(record.getId(), null);
+            }
+        }
+        if (dto.getSetDetails() != null || "CARDIO".equals(record.getCategory())) {
+            workoutMapper.deleteSets(record.getId());
+            if ("STRENGTH".equals(record.getCategory()) && dto.getSetDetails() != null && !dto.getSetDetails().isEmpty())
+                workoutMapper.insertSets(record.getId(), dto.getSetDetails());
+        }
     }
 
     @Override
@@ -106,7 +154,12 @@ public class TrainingRecordServiceImpl implements TrainingRecordService {
     public void delete(Long id) {
         Long userId = currentUserId();
         UserWriteLockUtil.lock(authMapper, userId);
-        if (id == null || trainingRecordMapper.delete(id, userId) == 0) {
+        TrainingRecord record = id == null ? null : trainingRecordMapper.findById(id, userId);
+        if (record == null) {
+            throw new BizException(ErrorCode.RECORD_NOT_FOUND);
+        }
+        coachService.releaseRecord(id, userId, record.getTrainingDate(), record.getType());
+        if (trainingRecordMapper.delete(id, userId) == 0) {
             throw new BizException(ErrorCode.RECORD_NOT_FOUND);
         }
     }
@@ -184,6 +237,7 @@ public class TrainingRecordServiceImpl implements TrainingRecordService {
         if (dto.getDurationMinutes() == null || dto.getDurationMinutes() < 1) {
             throw new BizException(ErrorCode.DURATION_TOO_SHORT);
         }
+        if (dto.getDurationMinutes() > 1440) throw new BizException(ErrorCode.FIELD_INVALID, "训练时长");
         if (dto.getIntensity() != null && (dto.getIntensity() < 1 || dto.getIntensity() > 10)) {
             throw new BizException(ErrorCode.INTENSITY_RANGE);
         }
@@ -207,6 +261,11 @@ public class TrainingRecordServiceImpl implements TrainingRecordService {
         record.setTrainingDate(dto.getTrainingDate());
         record.setDurationMinutes(dto.getDurationMinutes());
         record.setCalories(dto.getCalories());
+        // 与训练记录在同一个事务中持久化待估算状态。手工热量优先，更新时旧任务失效。
+        record.setCalorieStatus(dto.getCalories() == null ? TrainingCalorieConstant.PENDING : TrainingCalorieConstant.READY);
+        record.setCalorieSource(dto.getCalories() == null ? null : TrainingCalorieConstant.MANUAL);
+        record.setCalorieJobId(dto.getCalories() == null ? UUID.randomUUID().toString() : null);
+        record.setCalorieAttempts(0);
         record.setIntensity(dto.getIntensity());
         record.setNotes(dto.getNotes() == null ? null : dto.getNotes().trim());
 

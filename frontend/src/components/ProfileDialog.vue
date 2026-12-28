@@ -234,10 +234,11 @@ async function submit() {
 
         <div class="profile-info full">
           <div class="profile-info-head">
-            <span class="profile-info-title">每日自动消耗</span>
+            <span class="profile-info-title">每日总消耗参考</span>
             <span class="pill"><AppIcon name="flame" :size="12" />数据库计算</span>
           </div>
           <div v-if="dailyCalories" class="profile-info-big">{{ dailyCalories }}<small>千卡 / 天</small></div>
+          <p v-if="dailyCalories" class="hint">按当前资料估算，包含日常活动。</p>
           <p v-else class="hint">数据库暂无每日消耗，保存资料后自动计算并写入。</p>
         </div>
 

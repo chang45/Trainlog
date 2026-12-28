@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.examplexxx.trainlog.mapper.DietRecognitionTaskMapper">
+
+    <!-- 任务本身也是待投递记录。领取、过期和退避统一使用数据库时间。 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO diet_recognition_task
+            (task_id, request_id, user_id, meal_type, eaten_date, status, next_run_at, created_at, updated_at)
+        VALUES (#{taskId}, #{requestId}, #{userId}, #{mealType}, #{eatenDate}, #{status}, NOW(6), NOW(6), NOW(6))
+    </insert>
+
+    <select id="findByTaskId" resultType="org.examplexxx.trainlog.entity.DietRecognitionTask">
+        SELECT * FROM diet_recognition_task WHERE task_id = #{taskId}
+    </select>
+    <select id="findTaskIdByRequest" resultType="string">
+        SELECT task_id FROM diet_recognition_task WHERE user_id = #{userId} AND request_id = #{requestId}
+    </select>
+    <select id="countPendingByUser" resultType="int">
+        SELECT COUNT(*) FROM diet_recognition_task WHERE user_id = #{userId}
+        AND status IN ('PENDING', 'QUEUED', 'PROCESSING')
+    </select>
+    <select id="queueSnapshot" resultType="org.examplexxx.trainlog.vo.RecognitionQueueVO">
+        SELECT COALESCE(SUM(status = 'PENDING'), 0) AS pending,
+               COALESCE(SUM(status = 'QUEUED'), 0) AS queued,
+               COALESCE(SUM(status = 'PROCESSING'), 0) AS processing,
+               GREATEST(0, COALESCE(MAX(CASE WHEN status IN ('PENDING', 'QUEUED')
+                   THEN TIMESTAMPDIFF(SECOND, created_at, NOW(6)) END), 0)) AS oldest_waiting_seconds
+        FROM diet_recognition_task WHERE status IN ('PENDING', 'QUEUED', 'PROCESSING')
+    </select>
+
+    <insert id="savePart">
+        INSERT INTO diet_recognition_input (task_id, part_no, source_part)
+        VALUES (#{taskId}, #{partNo}, #{source})
+    </insert>
+    <select id="readParts" resultType="string">
+        SELECT source_part FROM diet_recognition_input WHERE task_id = #{taskId} ORDER BY part_no
+    </select>
+    <delete id="clearParts">
+        DELETE FROM diet_recognition_input WHERE task_id = #{taskId}
+    </delete>
+
+    <!-- 只有升级前的任务没有日期。旧消息至多导入一次，历史死信只供人工重试。 -->
+    <update id="adoptLegacy">
+        UPDATE diet_recognition_task
+        SET eaten_date = #{eatenDate}, updated_at = NOW(6),
+        <choose>
+            <when test="fromDlq">status = 'FAILED', dlq_received_at = NOW(6), next_run_at = NULL</when>
+            <otherwise>status = 'PENDING', next_run_at = NOW(6)</otherwise>
+        </choose>
+        WHERE task_id = #{taskId} AND user_id = #{userId} AND eaten_date IS NULL
+          AND record_id IS NULL AND status IN ('PENDING', 'PROCESSING'<if test="fromDlq">, 'FAILED'</if>)
+    </update>
+
+    <select id="dueTasks" resultType="string">
+        SELECT task_id FROM diet_recognition_task
+        WHERE status = 'PENDING' AND next_run_at &lt;= NOW(6)
+        ORDER BY next_run_at, id LIMIT #{limit}
+    </select>
+    <update id="reserve">
+        UPDATE diet_recognition_task
+        SET status = 'QUEUED', delivery_id = #{deliveryId}, attempt_count = attempt_count + 1,
+            next_run_at = TIMESTAMPADD(SECOND, #{seconds}, NOW(6)), updated_at = NOW(6)
+        WHERE task_id = #{taskId} AND status = 'PENDING' AND record_id IS NULL
+          AND attempt_count &lt; #{maxAttempts} AND next_run_at &lt;= NOW(6)
+    </update>
+    <update id="claim">
+        UPDATE diet_recognition_task
+        SET status = 'PROCESSING', updated_at = NOW(6),
+            next_run_at = TIMESTAMPADD(SECOND, #{seconds}, NOW(6))
+        WHERE task_id = #{taskId} AND delivery_id = #{deliveryId} AND status = 'QUEUED'
+          AND record_id IS NULL AND next_run_at &gt; NOW(6)
+    </update>
+    <update id="renewProcessing">
+        UPDATE diet_recognition_task
+        SET next_run_at = TIMESTAMPADD(SECOND, #{seconds}, NOW(6)), updated_at = NOW(6)
+        WHERE task_id = #{taskId} AND delivery_id = #{deliveryId} AND status = 'PROCESSING'
+          AND record_id IS NULL AND next_run_at &gt; NOW(6)
+    </update>
+
+    <!-- 调用 AI 之后再加行锁，持锁范围只包含写入饮食记录和成功状态。 -->
+    <select id="lockCurrent" resultType="org.examplexxx.trainlog.entity.DietRecognitionTask">
+        SELECT * FROM diet_recognition_task
+        WHERE task_id = #{taskId} AND delivery_id = #{deliveryId} AND status = 'PROCESSING'
+          AND record_id IS NULL AND next_run_at &gt; NOW(6)
+        FOR UPDATE
+    </select>
+    <update id="complete">
+        UPDATE diet_recognition_task
+        SET status = 'SUCCESS', record_id = #{recordId}, error_message = NULL,
+            next_run_at = NULL, updated_at = NOW(6)
+        WHERE task_id = #{taskId} AND delivery_id = #{deliveryId} AND status = 'PROCESSING'
+          AND record_id IS NULL AND next_run_at &gt; NOW(6)
+    </update>
+    <select id="expired" resultType="org.examplexxx.trainlog.entity.DietRecognitionTask">
+        SELECT task_id, status, delivery_id FROM diet_recognition_task
+        WHERE status IN ('QUEUED', 'PROCESSING') AND next_run_at &lt;= NOW(6)
+        ORDER BY next_run_at, id LIMIT #{limit}
+    </select>
+    <!-- 超时扫描、发送回调、消费异常都必须仍持有本轮投递编号及预期状态。 -->
+    <update id="fail">
+        UPDATE diet_recognition_task
+        SET status = IF(attempt_count &gt;= #{maxAttempts}, 'FAILED', 'PENDING'),
+            next_run_at = IF(attempt_count &gt;= #{maxAttempts}, NULL,
+                TIMESTAMPADD(SECOND, #{delay} * attempt_count, NOW(6))),
+            error_message = #{reason}, updated_at = NOW(6)
+        WHERE delivery_id = #{deliveryId} AND status = #{expected} AND record_id IS NULL
+        <if test="expiredOnly">AND next_run_at &lt;= NOW(6)</if>
+    </update>
+    <update id="noteDeadLetter">
+        UPDATE diet_recognition_task SET dlq_received_at = NOW(6)
+        WHERE task_id = #{taskId} AND delivery_id = #{deliveryId}
+          AND status = 'FAILED' AND dlq_received_at IS NULL
+    </update>
+
+    <select id="failures" resultType="org.examplexxx.trainlog.vo.RecognitionFailureVO">
+        SELECT t.task_id, t.user_id, t.meal_type, t.attempt_count, t.manual_retries,
+               t.updated_at, t.dlq_received_at,
+               CASE WHEN t.eaten_date IS NOT NULL THEN t.error_message END AS error_message,
+               (t.record_id IS NULL AND EXISTS (
+                   SELECT 1 FROM diet_recognition_input i WHERE i.task_id = t.task_id
+               )) AS retryable
+        FROM diet_recognition_task t WHERE t.status = 'FAILED'
+        ORDER BY t.updated_at DESC, t.id DESC LIMIT #{offset}, #{limit}
+    </select>
+    <select id="failureCount" resultType="long">
+        SELECT COUNT(*) FROM diet_recognition_task WHERE status = 'FAILED'
+    </select>
+
+    <select id="successes" resultType="org.examplexxx.trainlog.vo.RecognitionFailureVO">
+        SELECT t.task_id, t.user_id, t.meal_type, t.attempt_count, t.manual_retries,
+               t.record_id, t.updated_at
+        FROM diet_recognition_task t
+        WHERE t.status = 'SUCCESS'
+        ORDER BY t.updated_at DESC, t.id DESC LIMIT #{offset}, #{limit}
+    </select>
+    <select id="successCount" resultType="long">
+        SELECT COUNT(*) FROM diet_recognition_task WHERE status = 'SUCCESS'
+    </select>
+    <update id="replay">
+        UPDATE diet_recognition_task
+        SET status = 'PENDING', attempt_count = 0, manual_retries = manual_retries + 1,
+            delivery_id = NULL, dlq_received_at = NULL, error_message = NULL,
+            next_run_at = NOW(6), updated_at = NOW(6)
+        WHERE task_id = #{taskId} AND status = 'FAILED' AND record_id IS NULL
+          AND manual_retries = #{manualRetries}
+          AND EXISTS (SELECT 1 FROM diet_recognition_input i WHERE i.task_id = #{taskId})
+    </update>
+</mapper>

@@ -65,7 +65,11 @@ public class CaloriesServiceImpl implements CaloriesService {
 
     @Override
     public CaloriesVO estimate(CaloriesDTO request) {
-        Long userId = currentUserId();
+        return estimateForUser(currentUserId(), request);
+    }
+
+    @Override
+    public CaloriesVO estimateForUser(Long userId, CaloriesDTO request) {
         TrainingType type = validate(request);
 
         SysUser user = authMapper.findById(userId);
@@ -212,12 +216,19 @@ public class CaloriesServiceImpl implements CaloriesService {
 
     private double metOf(TrainingType type) {
         return switch (type) {
-            case CHEST, SHOULDER, ABS -> 5.0;
+            case CHEST, SHOULDER, ABS, ARM -> 5.0;
             case BACK, HIPS -> 5.5;
             case LEG -> 6.0;
             case INCLINE -> 6.0;
             case CYCLING -> 7.5;
             case RUNNING -> 9.8;
+            // 新增有氧项目的 MET 兜底估算值，按常见训练强度粗略估计。
+            case WALKING -> 3.5;
+            case JUMP_ROPE -> 8.8;
+            case ROWING, ELLIPTICAL -> 5.0;
+            case SWIMMING -> 6.0;
+            case AEROBICS -> 5.0;
+            case HIIT -> 8.0;
         };
     }
 
@@ -232,7 +243,7 @@ public class CaloriesServiceImpl implements CaloriesService {
         if (request.getDurationMinutes() == null || request.getDurationMinutes() < 1) {
             throw new BizException(ErrorCode.DURATION_TOO_SHORT);
         }
-        if (request.getDurationMinutes() > 600) {
+        if (request.getDurationMinutes() > 1440) {
             throw new BizException(ErrorCode.DURATION_TOO_LONG);
         }
         if (request.getIntensity() != null

@@ -1,0 +1,148 @@
+<svg width="826pt" height="468pt"
+ viewBox="0.00 0.00 826.00 468.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 449.69)">
+<title>G</title>
+<g id="clust1" class="cluster">
+<title>cluster_Client</title>
+<path fill="#f7fafc" stroke="#c0d4e5" d="M192,-329.12C192,-329.12 284,-329.12 284,-329.12 290,-329.12 296,-335.12 296,-341.12 296,-341.12 296,-411.69 296,-411.69 296,-417.69 290,-423.69 284,-423.69 284,-423.69 192,-423.69 192,-423.69 186,-423.69 180,-417.69 180,-411.69 180,-411.69 180,-341.12 180,-341.12 180,-335.12 186,-329.12 192,-329.12"/>
+<text xml:space="preserve" text-anchor="middle" x="238" y="-403.49" font-family="Microsoft YaHei" font-size="18.00">客户端</text>
+</g>
+<g id="clust2" class="cluster">
+<title>cluster_Server</title>
+<path fill="#f7fafc" stroke="#c0d4e5" d="M20,-78.4C20,-78.4 314,-78.4 314,-78.4 320,-78.4 326,-84.4 326,-90.4 326,-90.4 326,-284.73 326,-284.73 326,-290.73 320,-296.73 314,-296.73 314,-296.73 20,-296.73 20,-296.73 14,-296.73 8,-290.73 8,-284.73 8,-284.73 8,-90.4 8,-90.4 8,-84.4 14,-78.4 20,-78.4"/>
+<text xml:space="preserve" text-anchor="middle" x="167" y="-276.53" font-family="Microsoft YaHei" font-size="18.00">应用服务器</text>
+</g>
+<g id="clust3" class="cluster">
+<title>cluster_Middleware</title>
+<path fill="#f7fafc" stroke="#c0d4e5" d="M346,-84.88C346,-84.88 519,-84.88 519,-84.88 525,-84.88 531,-90.88 531,-96.88 531,-96.88 531,-154.48 531,-154.48 531,-160.48 525,-166.48 519,-166.48 519,-166.48 346,-166.48 346,-166.48 340,-166.48 334,-160.48 334,-154.48 334,-154.48 334,-96.88 334,-96.88 334,-90.88 340,-84.88 346,-84.88"/>
+<text xml:space="preserve" text-anchor="middle" x="432.5" y="-146.28" font-family="Microsoft YaHei" font-size="18.00">中间件</text>
+</g>
+<g id="clust4" class="cluster">
+<title>cluster_Storage</title>
+<path fill="#f7fafc" stroke="#c0d4e5" d="M551,-81.59C551,-81.59 737,-81.59 737,-81.59 743,-81.59 749,-87.59 749,-93.59 749,-93.59 749,-157.76 749,-157.76 749,-163.76 743,-169.76 737,-169.76 737,-169.76 551,-169.76 551,-169.76 545,-169.76 539,-163.76 539,-157.76 539,-157.76 539,-93.59 539,-93.59 539,-87.59 545,-81.59 551,-81.59"/>
+<text xml:space="preserve" text-anchor="middle" x="644" y="-149.56" font-family="Microsoft YaHei" font-size="18.00">存储</text>
+</g>
+<!-- FE -->
+<g id="node1" class="node">
+<title>FE</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M276.4,-386.09C276.4,-386.09 199.6,-386.09 199.6,-386.09 193.6,-386.09 187.6,-380.09 187.6,-374.09 187.6,-374.09 187.6,-349.12 187.6,-349.12 187.6,-343.12 193.6,-337.12 199.6,-337.12 199.6,-337.12 276.4,-337.12 276.4,-337.12 282.4,-337.12 288.4,-343.12 288.4,-349.12 288.4,-349.12 288.4,-374.09 288.4,-374.09 288.4,-380.09 282.4,-386.09 276.4,-386.09"/>
+<text xml:space="preserve" text-anchor="middle" x="238" y="-366.11" font-family="Microsoft YaHei" font-size="15.00">Vue 3 SPA</text>
+<text xml:space="preserve" text-anchor="middle" x="238" y="-348.11" font-family="Microsoft YaHei" font-size="15.00">Vite 构建</text>
+</g>
+<!-- API -->
+<g id="node2" class="node">
+<title>API</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M305.92,-259.12C305.92,-259.12 170.08,-259.12 170.08,-259.12 164.08,-259.12 158.08,-253.12 158.08,-247.12 158.08,-247.12 158.08,-222.17 158.08,-222.17 158.08,-216.17 164.08,-210.17 170.08,-210.17 170.08,-210.17 305.92,-210.17 305.92,-210.17 311.92,-210.17 317.92,-216.17 317.92,-222.17 317.92,-222.17 317.92,-247.12 317.92,-247.12 317.92,-253.12 311.92,-259.12 305.92,-259.12"/>
+<text xml:space="preserve" text-anchor="middle" x="238" y="-239.15" font-family="Microsoft YaHei" font-size="15.00">Spring Boot 应用</text>
+<text xml:space="preserve" text-anchor="middle" x="238" y="-221.15" font-family="Microsoft YaHei" font-size="15.00">REST + WebSocket</text>
+</g>
+<!-- FE&#45;&gt;API -->
+<g id="edge1" class="edge">
+<title>FE&#45;&gt;API</title>
+<path fill="none" stroke="#57738d" d="M215.77,-336.96C207.01,-327.64 199.01,-319.12 199.01,-319.12 199.01,-319.12 199.01,-304.73 199.01,-304.73 199.01,-304.73 210.15,-284.99 220.52,-266.61"/>
+<polygon fill="#57738d" stroke="#57738d" points="222.53,-268.04 223.84,-260.74 218.26,-265.63 222.53,-268.04"/>
+<text xml:space="preserve" text-anchor="middle" x="224.5" y="-308.32" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">HTTP /api</text>
+</g>
+<!-- FE&#45;&gt;API -->
+<g id="edge2" class="edge">
+<title>FE&#45;&gt;API</title>
+<path fill="none" stroke="#57738d" d="M247.88,-329.07C249.68,-323.34 251,-319.12 251,-319.12 251,-319.12 251,-304.73 251,-304.73 251,-304.73 247.42,-285.68 244.01,-267.59"/>
+<polygon fill="#57738d" stroke="#57738d" points="245.62,-328.1 245.86,-335.51 250.3,-329.57 245.62,-328.1"/>
+<polygon fill="#57738d" stroke="#57738d" points="246.46,-267.33 242.75,-260.91 241.64,-268.24 246.46,-267.33"/>
+<text xml:space="preserve" text-anchor="middle" x="300.15" y="-308.32" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">WebSocket /ws/chat</text>
+</g>
+<!-- EXEC -->
+<g id="node3" class="node">
+<title>EXEC</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M306.2,-135.36C306.2,-135.36 27.8,-135.36 27.8,-135.36 21.8,-135.36 15.8,-129.36 15.8,-123.36 15.8,-123.36 15.8,-98.4 15.8,-98.4 15.8,-92.4 21.8,-86.4 27.8,-86.4 27.8,-86.4 306.2,-86.4 306.2,-86.4 312.2,-86.4 318.2,-92.4 318.2,-98.4 318.2,-98.4 318.2,-123.36 318.2,-123.36 318.2,-129.36 312.2,-135.36 306.2,-135.36"/>
+<text xml:space="preserve" text-anchor="middle" x="167" y="-115.38" font-family="Microsoft YaHei" font-size="15.00">异步线程池</text>
+<text xml:space="preserve" text-anchor="middle" x="167" y="-97.38" font-family="Microsoft YaHei" font-size="15.00">assistantExecutor / oplogExecutor</text>
+</g>
+<!-- API&#45;&gt;EXEC -->
+<g id="edge8" class="edge">
+<title>API&#45;&gt;EXEC</title>
+<path fill="none" stroke="#57738d" d="M218.62,-210C210.98,-200.68 204,-192.16 204,-192.16 204,-192.16 191.74,-165.57 181.34,-142.99"/>
+<polygon fill="#57738d" stroke="#57738d" points="183.69,-142.24 178.53,-136.91 179.24,-144.29 183.69,-142.24"/>
+<text xml:space="preserve" text-anchor="middle" x="222" y="-181.36" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">异步生成</text>
+</g>
+<!-- MQ -->
+<g id="node4" class="node">
+<title>MQ</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M511.08,-128.88C511.08,-128.88 442.92,-128.88 442.92,-128.88 436.92,-128.88 430.92,-122.88 430.92,-116.88 430.92,-116.88 430.92,-104.88 430.92,-104.88 430.92,-98.88 436.92,-92.88 442.92,-92.88 442.92,-92.88 511.08,-92.88 511.08,-92.88 517.08,-92.88 523.08,-98.88 523.08,-104.88 523.08,-104.88 523.08,-116.88 523.08,-116.88 523.08,-122.88 517.08,-128.88 511.08,-128.88"/>
+<text xml:space="preserve" text-anchor="middle" x="477" y="-106.38" font-family="Microsoft YaHei" font-size="15.00">RabbitMQ</text>
+</g>
+<!-- API&#45;&gt;MQ -->
+<g id="edge5" class="edge">
+<title>API&#45;&gt;MQ</title>
+<path fill="none" stroke="#57738d" d="M306.17,-209.59C357.48,-191.48 419,-169.76 419,-169.76 419,-169.76 437.65,-151.15 453.8,-135.03"/>
+<polygon fill="#57738d" stroke="#57738d" points="455.3,-137 458.53,-130.32 451.84,-133.53 455.3,-137"/>
+<text xml:space="preserve" text-anchor="middle" x="419.73" y="-181.36" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">发布识别任务</text>
+</g>
+<!-- RD -->
+<g id="node5" class="node">
+<title>RD</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M396.48,-128.88C396.48,-128.88 353.52,-128.88 353.52,-128.88 347.52,-128.88 341.52,-122.88 341.52,-116.88 341.52,-116.88 341.52,-104.88 341.52,-104.88 341.52,-98.88 347.52,-92.88 353.52,-92.88 353.52,-92.88 396.48,-92.88 396.48,-92.88 402.48,-92.88 408.48,-98.88 408.48,-104.88 408.48,-104.88 408.48,-116.88 408.48,-116.88 408.48,-122.88 402.48,-128.88 396.48,-128.88"/>
+<text xml:space="preserve" text-anchor="middle" x="375" y="-106.38" font-family="Microsoft YaHei" font-size="15.00">Redis</text>
+</g>
+<!-- API&#45;&gt;RD -->
+<g id="edge4" class="edge">
+<title>API&#45;&gt;RD</title>
+<path fill="none" stroke="#57738d" d="M259.92,-209.62C273.75,-194.48 289,-177.77 289,-177.77 289,-177.77 331,-169.76 331,-169.76 331,-169.76 344.66,-151.8 356.75,-135.88"/>
+<polygon fill="#57738d" stroke="#57738d" points="358.6,-137.51 360.88,-130.45 354.7,-134.54 358.6,-137.51"/>
+</g>
+<!-- DB -->
+<g id="node6" class="node">
+<title>DB</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M614.95,-128.29C614.95,-130.43 599.73,-132.16 581,-132.16 562.27,-132.16 547.05,-130.43 547.05,-128.29 547.05,-128.29 547.05,-93.47 547.05,-93.47 547.05,-91.33 562.27,-89.59 581,-89.59 599.73,-89.59 614.95,-91.33 614.95,-93.47 614.95,-93.47 614.95,-128.29 614.95,-128.29"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M614.95,-128.29C614.95,-126.16 599.73,-124.42 581,-124.42 562.27,-124.42 547.05,-126.16 547.05,-128.29"/>
+<text xml:space="preserve" text-anchor="middle" x="581" y="-106.38" font-family="Microsoft YaHei" font-size="15.00">MySQL</text>
+</g>
+<!-- API&#45;&gt;DB -->
+<g id="edge3" class="edge">
+<title>API&#45;&gt;DB</title>
+<path fill="none" stroke="#57738d" d="M318.29,-218.08C379.02,-206.31 452,-192.16 452,-192.16 452,-192.16 536,-169.76 536,-169.76 536,-169.76 548.31,-153.93 560.05,-138.83"/>
+<polygon fill="#57738d" stroke="#57738d" points="561.72,-140.68 564.08,-133.65 557.85,-137.67 561.72,-140.68"/>
+</g>
+<!-- OSS -->
+<g id="node7" class="node">
+<title>OSS</title>
+<path fill="#e3f5ee" stroke="#7298bd" stroke-width="1.2" d="M740.84,-128.29C740.84,-130.43 717.6,-132.16 689,-132.16 660.4,-132.16 637.16,-130.43 637.16,-128.29 637.16,-128.29 637.16,-93.47 637.16,-93.47 637.16,-91.33 660.4,-89.59 689,-89.59 717.6,-89.59 740.84,-91.33 740.84,-93.47 740.84,-93.47 740.84,-128.29 740.84,-128.29"/>
+<path fill="none" stroke="#7298bd" stroke-width="1.2" d="M740.84,-128.29C740.84,-126.16 717.6,-124.42 689,-124.42 660.4,-124.42 637.16,-126.16 637.16,-128.29"/>
+<text xml:space="preserve" text-anchor="middle" x="689" y="-106.38" font-family="Microsoft YaHei" font-size="15.00">阿里云 OSS</text>
+</g>
+<!-- API&#45;&gt;OSS -->
+<g id="edge7" class="edge">
+<title>API&#45;&gt;OSS</title>
+<path fill="none" stroke="#57738d" d="M318.26,-220.69C393.67,-208.52 495,-192.16 495,-192.16 495,-192.16 626,-169.76 626,-169.76 626,-169.76 643.85,-153.36 660.55,-138.02"/>
+<polygon fill="#57738d" stroke="#57738d" points="662,-140.02 665.5,-133.48 658.68,-136.41 662,-140.02"/>
+<text xml:space="preserve" text-anchor="middle" x="594.09" y="-181.36" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">上传图片</text>
+</g>
+<!-- EXT -->
+<g id="node8" class="node">
+<title>EXT</title>
+<path fill="#eff6ff" stroke="#7298bd" stroke-width="1.2" d="M523.4,-36C523.4,-36 428.6,-36 428.6,-36 422.6,-36 416.6,-30 416.6,-24 416.6,-24 416.6,-12 416.6,-12 416.6,-6 422.6,0 428.6,0 428.6,0 523.4,0 523.4,0 529.4,0 535.4,-6 535.4,-12 535.4,-12 535.4,-24 535.4,-24 535.4,-30 529.4,-36 523.4,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="476" y="-13.5" font-family="Microsoft YaHei" font-size="15.00">火山方舟 Ark</text>
+</g>
+<!-- API&#45;&gt;EXT -->
+<g id="edge10" class="edge">
+<title>API&#45;&gt;EXT</title>
+<path fill="none" stroke="#57738d" d="M318.38,-224.85C429.63,-212.67 617,-192.16 617,-192.16 617,-192.16 754,-169.76 754,-169.76 754,-169.76 754,-78.4 754,-78.4 754,-78.4 626.6,-51.18 544.29,-33.59"/>
+<polygon fill="#57738d" stroke="#57738d" points="544.82,-31.2 537.46,-32.13 543.79,-35.99 544.82,-31.2"/>
+<text xml:space="preserve" text-anchor="middle" x="772" y="-107.28" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">同步调用</text>
+</g>
+<!-- EXEC&#45;&gt;EXT -->
+<g id="edge9" class="edge">
+<title>EXEC&#45;&gt;EXT</title>
+<path fill="none" stroke="#57738d" d="M248.59,-85.88C298.45,-71.22 361.46,-52.69 408.5,-38.85"/>
+<polygon fill="#57738d" stroke="#57738d" points="409.03,-41.25 415.05,-36.93 407.64,-36.55 409.03,-41.25"/>
+<text xml:space="preserve" text-anchor="middle" x="358.18" y="-57.6" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">调用</text>
+</g>
+<!-- MQ&#45;&gt;API -->
+<g id="edge6" class="edge">
+<title>MQ&#45;&gt;API</title>
+<path fill="none" stroke="#57738d" d="M459.6,-129.25C442.51,-146.3 419,-169.76 419,-169.76 419,-169.76 337,-177.77 337,-177.77 337,-177.77 312.47,-191.61 287.84,-205.52"/>
+<polygon fill="#57738d" stroke="#57738d" points="286.77,-203.3 281.88,-208.88 289.18,-207.57 286.77,-203.3"/>
+<text xml:space="preserve" text-anchor="middle" x="346" y="-181.36" font-family="Microsoft YaHei" font-size="12.00" fill="#304b62">消费</text>
+</g>
+</g>
+</svg>
